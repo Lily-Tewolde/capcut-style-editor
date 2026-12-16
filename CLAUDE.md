@@ -23,8 +23,11 @@ This repo is public. It is the generic method: learn a creator's editing style f
 - READMEs and docs are first person ("I built", "I use") or neutral. Never refer to me in the third person.
 - Lead with what a change means for the person using the tool; mechanism comes second.
 
-## Commits and pushes
-- Commit every tooling change with a short message that says what changed.
+## Commits, branches and pull requests
+- Every change reaches `main` through a pull request, one per piece of work. Only tiny housekeeping (a typo, a broken link) goes straight to `main`.
+- Branch off an up-to-date `main` with a name that says what it is for (`feat/<what>`, `fix/<what>`, `docs/<what>`, `rules/<what>`). Commit with short messages that say what changed.
+- **Title:** the outcome for the person using the tool, and where the change sits in the work, not the mechanism.
+- **Description:** first person or neutral, never third person about me. What changed and why first, then how, then how it was tested. Run it through my writing-style skill.
+- Before opening a pull request, check every changed line for anything specific to my style (the guard and my denylist catch most of it; read the diff anyway). Then show me the exact title, description and list of changed files, and wait for my go. I merge it, or tell you to. Never turn on auto-merge.
 - Before every push, run `git log --format='%h %ae %ce %s' @{upstream}..HEAD` (or `origin/main..HEAD` for a new branch) and check every author and committer email is the GitHub noreply address. If one is not, stop and tell me; do not rewrite history unless I say so.
-- Before every push to this public repo, list the files and changes going out and wait for my go.
 - Never open an issue, pull request or comment anywhere (here or upstream) without showing me the exact text first and waiting for me to say go.
