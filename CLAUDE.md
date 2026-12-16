@@ -1,0 +1,30 @@
+# capcut-style-editor: rules for working in this repo
+
+This repo is public. It is the generic method: learn a creator's editing style from their own CapCut projects and build new edits as editable CapCut drafts. My own style lives in my private style repo, never here.
+
+## Never in this repo
+- Anything specific to me or any one creator: fonts, colours, positions, sizes, timings, presets, templates, example values copied from a real project, or anything from a learnings log. Examples use obvious placeholders (`<caption font>`), never a real value.
+- Video, audio, images, CapCut project folders or project files, transcripts of real footage.
+- File paths from a real machine (home folders, usernames) and personal email addresses.
+
+`scripts/guard.sh` enforces most of this as the pre-commit hook (`core.hooksPath=.githooks`). If it fires, remove the file from the commit; never use `--no-verify`. If `git config style-guard.denylist` is not set in this clone, ask me for the denylist path before committing.
+
+## CapCut safety
+- Never use `capcut caption --cloud`. It uploads audio to ByteDance. Transcribe locally with `scripts/transcribe.sh`.
+- Never change or save over an existing CapCut project. Read them; only create new drafts.
+- Before any command that writes a CapCut project or the drafts folder, ask me to quit CapCut, then confirm with `pgrep -il capcut` that it is closed.
+- Copy footage and images into the new draft (`<draft>/assets/...`) before adding them. Never link media from the Desktop, Documents or Downloads; CapCut is sandboxed and often cannot read them.
+- Wrap every `capcut init`, `quickstart`, `compile` or `register` with `scripts/store-index-guard.py snapshot` before and `check --repair` after (capcut-cli 0.39.1 rounds long cloud IDs in `root_meta_info.json`).
+- `capcut init` with the default `--template auto` can seed a desktop draft from a CapCut web project (os `web`, app_version 15.x), which capcut-cli's own version guard then refuses to edit. Check the `template` block in init's output. If the donor is not a desktop project, restamp the new draft from the newest desktop project with `capcut migrate <new-draft> --like <desktop-project> --force-write`. `--force-write` is only ever acceptable on a draft this route created minutes earlier, never on anything else.
+- Media in iCloud Drive can be a placeholder ("dataless" in `ls -lO`). Reading it starts a download. Ask before reading a placeholder.
+- Never pass `--force-write` in any other situation without my explicit yes.
+
+## Writing
+- READMEs and docs are first person ("I built", "I use") or neutral. Never refer to me in the third person.
+- Lead with what a change means for the person using the tool; mechanism comes second.
+
+## Commits and pushes
+- Commit every tooling change with a short message that says what changed.
+- Before every push, run `git log --format='%h %ae %ce %s' @{upstream}..HEAD` (or `origin/main..HEAD` for a new branch) and check every author and committer email is the GitHub noreply address. If one is not, stop and tell me; do not rewrite history unless I say so.
+- Before every push to this public repo, list the files and changes going out and wait for my go.
+- Never open an issue, pull request or comment anywhere (here or upstream) without showing me the exact text first and waiting for me to say go.

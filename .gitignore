@@ -1,0 +1,35 @@
+# Footage, audio, images, CapCut projects and transcripts never go in this repo.
+# scripts/guard.sh enforces the same list at commit time.
+*.mov
+*.MOV
+*.mp4
+*.m4v
+*.mkv
+*.webm
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.aif
+*.aiff
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.srt
+*.vtt
+*.whisper.json
+*.words.json
+draft_content.json
+draft_info.json
+draft_meta_info.json
+root_meta_info.json
+template-2.tmp
+Timelines/
+com.lveditor.draft/
+transcripts/
+work/
+
+.DS_Store
+node_modules/
+__pycache__/
