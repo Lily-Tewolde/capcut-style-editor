@@ -6,7 +6,7 @@ I built this because I edit my videos in CapCut by hand, and the edits follow ha
 
 It holds no style of its own. Everything it learns about a creator lives in that creator's private files, outside this repo.
 
-**Status:** setup. The transcription step and the safety checks work. Planning and building edits come next.
+**Status:** setup. Transcription, the safety checks and the style-learning scripts work. Planning and building edits come next.
 
 ## How an edit gets made
 
@@ -30,6 +30,18 @@ It holds no style of its own. Everything it learns about a creator lives in that
 | `scripts/transcribe.sh <media> <out-folder> [lang]` | Local transcript with word timings: `<name>.whisper.json` (feeds `capcut caption --words` directly) and `<name>.txt`. Refuses to overwrite, and refuses iCloud placeholder files instead of silently downloading them. |
 | `scripts/store-index-guard.py snapshot\|check` | Protects CapCut's project index. capcut-cli 0.39.1 rounds the long cloud IDs in `root_meta_info.json` whenever it registers a new draft; this puts the exact digits back. |
 | `scripts/guard.sh` | The pre-commit guard described above. |
+
+## Learning a style
+
+Before it edits anything, the tool reads a few of the creator's finished projects next to their raw footage. These scripts only read; they never change a project.
+
+| Script | What it measures |
+|---|---|
+| `learn/style_summary.py <project>` | Length, captions (template, words and seconds per caption, position), titles, images, B-roll, sound effects, zooms, masks. |
+| `learn/cut_report.py <project> <transcript.whisper.json>` | How much of the recording was kept, how much of the removed speech was a retake of a kept line and how much was condensed away, and whether any "um" survived. |
+| `learn/placement.py <project> <raw-clip> <work-folder>` | Where every title, image and caption sits relative to the creator's head, and which side of the creator's cut-out layer it is on. Uses Apple Vision on the Mac (`learn/headpos.swift`) to find the face and outline in the frame where each element appears. |
+
+They read CapCut's `template-2.tmp` timeline and follow compound clips. They expect the raw clip to be named the way an iPhone names it (`IMG_1234.MOV`).
 
 ## Setup (macOS)
 
