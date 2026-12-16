@@ -29,5 +29,10 @@ This repo is public. It is the generic method: learn a creator's editing style f
 - **Title:** the outcome for the person using the tool, and where the change sits in the work, not the mechanism.
 - **Description:** first person or neutral, never third person about me. What changed and why first, then how, then how it was tested. Run it through my writing-style skill.
 - Before opening a pull request, check every changed line for anything specific to my style (the guard and my denylist catch most of it; read the diff anyway). Then show me the exact title, description and list of changed files, and wait for my go. I merge it, or tell you to. Never turn on auto-merge.
+- When I say merge, merge on this Mac, not on GitHub. A merge made on GitHub can take its email from my account settings; a local merge uses my noreply address:
+  1. `git checkout main && git pull --ff-only`
+  2. `git merge --no-ff <branch> -m "Merge pull request #<n> from Lily-Tewolde/<branch>" -m "<pull request title>"`
+  3. Run the email check below on `origin/main..HEAD`, then `git push origin main`. GitHub marks the pull request merged.
+  4. Delete the branch on GitHub (`git push origin --delete <branch>`) and on this Mac (`git branch -d <branch>`).
 - Before every push, run `git log --format='%h %ae %ce %s' @{upstream}..HEAD` (or `origin/main..HEAD` for a new branch) and check every author and committer email is the GitHub noreply address. If one is not, stop and tell me; do not rewrite history unless I say so.
 - Never open an issue, pull request or comment anywhere (here or upstream) without showing me the exact text first and waiting for me to say go.
