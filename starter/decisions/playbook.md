@@ -9,7 +9,7 @@ Not every video needs every stage. When one doesn't apply (no overlays, already 
   1. Transcribe, then get the cut right before anything goes on screen. Beside it, overlay agents can start designing from the transcript and an images agent can pull picture candidates by the transcript's keywords.
   2. **Gate 1 (short):** I approve the cut from an m4a of the whole cut (plus listen-backs for real toss-ups), the hook check, the overlay brief (one line per item: what it shows and what happens on which word) and the picture shortlist.
   3. Three lanes at once: screens (big text, pictures and sounds, one agent, since they share screens and would collide), overlays (one agent per item), background (masks, centring, only when needed).
-  4. Join: captions, the full-mix clipping check, and a full-length preview video with sound (`scripts/preview/full_preview.py <plan.json> <out.mp4> --sheet <png>`, over the layers from `scripts/preview/preview_layers.py`).
+  4. Join: captions, the full-mix clipping check, and a full-length preview video with sound (`uv run scripts/preview/full_preview.py <plan.json> <out.mp4> --sheet <png>`, over the layers from `uv run scripts/preview/preview_layers.py`).
   5. **Gate 2 (big review):** the preview video, a contact sheet of every screen, before-and-after stills, and a short list of choices to check. I give all my notes at once; they're fixed in one pass.
   6. **One CapCut write** with everything in it, then my pass in CapCut, which gets diffed and logged.
   7. The end-of-session cleanup (stage 13), with my yes before anything moves.
@@ -147,7 +147,7 @@ Only a real toss-up after these gets a listen-back.
 - Keep sounds at least 0.25 s apart, and drop a sound that runs into the next screen.
 - Every sound has to be heard over my voice. A sound whose peak sits far under my voice at that moment (20 dB or more) is lost: raise it or swap it.
 - Reusing a sound from one of my CapCut presets means copying the clip whole (`scripts/capcut/copy_sound.py`). `trim_sound.py` shortens one with a fade, and `sound_gain.py` turns a set of tracks up or down by dB.
-- CapCut has no limiter: measure the whole mix and lower any sound that would push a peak over -1 dBFS (`scripts/preview/mix_check.py <plan.json> --write <new plan>` gives the highest level that fits for each sound).
+- CapCut has no limiter: measure the whole mix and lower any sound that would push a peak over -1 dBFS (`uv run scripts/preview/mix_check.py <plan.json> --write <new plan>` gives the highest level that fits for each sound).
 
 **Check before moving on:** an m4a of the opening with sound for me to hear, and my word on the overall level (sounds that are right on paper can still be too quiet or too loud by ear).
 
@@ -162,7 +162,7 @@ Only a real toss-up after these gets a listen-back.
 `npx remotion render src/index.ts <Composition> out/<name>.mov --codec=prores --prores-profile=4444 --pixel-format=yuva444p10le --image-format=png`
 Starting motion settings: every move a spring with no overshoot (`spring` damping 200), fades with a small rise and blur, `@remotion/motion-blur` on anything that travels.
 
-**Tools:** `scripts/preview/preview_layers.py` turns the locked cut into preview layers for the whole edit (my footage with my voice, my cut-out alone, and which source frame each edit frame shows); `scripts/preview/composite.sh <layers> <start> <seconds> <under.mov|-> <over.mov|-> <out.mp4>` stacks an overlay under and over my cut-out the way the draft will. To pull one frame from a render, select it by number (`select='eq(n,N)'`, `-fps_mode passthrough`).
+**Tools:** `uv run scripts/preview/preview_layers.py` turns the locked cut into preview layers for the whole edit (my footage with my voice, my cut-out alone, and which source frame each edit frame shows); `scripts/preview/composite.sh <layers> <start> <seconds> <under.mov|-> <over.mov|-> <out.mp4>` stacks an overlay under and over my cut-out the way the draft will. To pull one frame from a render, select it by number (`select='eq(n,N)'`, `-fps_mode passthrough`).
 
 **Check before moving on:** timed to the word onsets of that section (`onsets.json`); nothing collides inside the overlay (a badge sits in front of what it marks, a frame or highlight never runs into the next word); nothing on my face at any frame, checked on a contact sheet of the whole preview at one or two frames a second (key-word stills alone can miss a window over my face for seconds); previews built so each edit frame maps to the source frame CapCut shows; I've seen a test and said yes before anything goes into a draft.
 
