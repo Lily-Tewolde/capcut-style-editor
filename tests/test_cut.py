@@ -133,6 +133,40 @@ class CutTool(unittest.TestCase):
         self.assertIn("i built a", out.lower())
         self.assertIn("a retake kept twice", out)
 
+    def test_a_word_timed_a_little_early_still_counts(self):
+        # whisper puts each sentence's first word 0.13 s before the speech (and the piece) starts
+        (a1, b1), (a2, b2) = self.chunks[1], self.chunks[2]
+        words = [(a1 - 0.13, "I"), (a1 + 0.25, "built"), (a1 + 0.4, "a"), (a1 + 0.6, "system"),
+                 (a2 - 0.13, "I"), (a2 + 0.25, "built"), (a2 + 0.4, "a"), (a2 + 0.6, "system"), (a2 + 0.9, "that")]
+        wj, plan, oj = self.tmp / "early.json", self.tmp / "early.md", self.tmp / "early-onsets.json"
+        whisper_json(wj, words)
+        write_plan(plan, [(a1 - 0.05, b1 + 0.08, "I built a system"), (a2 - 0.05, b2 + 0.08, "I built a system that")])
+        out = run("check", self.raw, plan, "--words", wj).stdout
+        self.assertNotIn("doesn't match", out, out)
+        run("onsets", self.raw, plan, "--words", wj, "--json", oj)
+        got = json.loads(oj.read_text())
+        self.assertEqual([o["word"] for o in got], ["I", "built", "a", "system", "I", "built", "a", "system", "that"])
+        self.assertAlmostEqual(got[0]["source"], a1, delta=0.03)
+
+    def test_a_word_left_out_of_a_piece_is_flagged(self):
+        a, b = self.chunks[0]
+        words = [(a + 0.05 + i * (b - a - 0.1) / 6, w) for i, w in
+                 enumerate(["Here", "are", "three", "things", "I", "automated"])]
+        wj, plan = self.tmp / "dropped.json", self.tmp / "dropped.md"
+        whisper_json(wj, words)
+        # the plan says the whole line, but the piece stops before "automated"
+        write_plan(plan, [(a - 0.08, words[-1][0] - 0.02, "Here are three things I automated")])
+        out = run("check", self.raw, plan, "--words", wj).stdout
+        self.assertIn("doesn't match the words in this piece", out)
+
+    def test_pauses_within_my_rule_are_not_counted(self):
+        (a, _), (_, d) = self.chunks[3], self.chunks[4]
+        plan = self.tmp / "rule.md"
+        write_plan(plan, [(a - 0.08, d + 0.08, "x")])
+        out = run("check", self.raw, plan, "--max-pause", "5").stdout
+        self.assertIn("within --max-pause, fine", out)
+        self.assertIn("0 things to look at", out)
+
     def test_listen_backs_are_the_right_length(self):
         rows = [(a - 0.08, b + 0.08, "x") for a, b in self.chunks]
         plan = self.tmp / "listen.md"

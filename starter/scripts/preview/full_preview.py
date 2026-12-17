@@ -5,8 +5,10 @@
 """The whole edit as one video with its full mix, stacked the way the draft will stack it. One JSON plan, two modes:
 
     uv run scripts/preview/full_preview.py <plan.json> <out.mp4> [--from S] [--to S] [--mix-only] [--sheet <png>]
+                                           [--parts-dir <folder>] [--strict]
     uv run scripts/preview/full_preview.py <plan.json> <out.mp4> --final [--lufs -14 | --lufs off] [--true-peak -1.5]
                                            [--crf 17 | --bitrate 16M] [--preset medium] [--from S] [--to S]
+                                           [--parts-dir <folder>] [--strict]
 
 Preview (the gate 2 review): the picture comes from the layers preview_layers.py made (base.mp4, me.mov,
 voice.wav), and the sounds play at their planned levels with no limiter, the way CapCut will play them. If the mix
@@ -51,12 +53,15 @@ Times are edit seconds. What each kind is:
   stills    full-frame PNGs with transparency (text or pictures already rendered, caption PNGs), "start" to "end".
   pictures  a picture placed like a CapCut photo: fitted inside the frame, then "scale"d, centred on x, y (CapCut
             positions: -1 to 1, y up), "rotation" in degrees clockwise, optional "opacity".
-  text      a line of text drawn with the font file (FreeType). "size" is CapCut's font size x scale; text at size S
-            is about (its width at 100 pt) x S/100 x 0.0058 of the frame wide, as in CapCut. Centred on x, y. Also
+  text      a line of text drawn with its font file (FreeType). Every text and caption needs one: set "font" in
+            "text_style" or "caption_style", or on the item (there is no fallback font; a relative path is from the
+            plan's folder). "size" is CapCut's font size x scale; text at size S is about (its width at 100 pt) x
+            S/100 x 0.0058 of the frame wide, as in CapCut. Centred on x, y. Also
             "color", "opacity", "stroke_color" and "stroke_width" (px), "shadow_color", "shadow_opacity",
             "shadow_blur" (px), "shadow_offset" ([x, y] px), "rotation", "font_index" (for .ttc files). "\\n" breaks
             lines. "text_style" holds the defaults every text item starts from.
-  captions  text items too, starting from "caption_style", always drawn on top of everything.
+  captions  text items too, starting from "caption_style", always drawn on top of everything. captions_plan.py
+            makes them from my word onsets (cut.py onsets --json).
   sounds    a sound file at "start", at "gain_db" or "volume" (CapCut's linear volume), optional "offset" and
             "duration" (seconds into the file, and how much of it). "sound_cue_files" adds the cue files overlay
             agents write ({"sound", "at", "gain_db"} each), the sounds found in "folder".
@@ -64,8 +69,14 @@ Stacking, bottom to top: the base (my footage, edge strip and wall still), every
 cut-out, everything with "layer": "over" (the default), then the captions. Within a side, a higher "z" goes on top
 (default 0); on a tie overlays < stills < pictures < text, then the order they're listed in.
 
-Writes <out.mp4>, and next to it <out>-parts/ with mix.wav and mix-report.txt (the peak, anything over the
-ceiling, every sound with its level). --from/--to render a stretch, --mix-only only the mix and its report, --sheet a
+Before rendering it checks every text and caption against the frame: wider than the frame, or reaching into the
+bottom 20% or the right 15% (where TikTok and Instagram put their caption, username and buttons; a rule of thumb, not
+official figures). Each one is named with its time; --strict stops on any of them instead of rendering.
+
+Writes <out.mp4>, and its working files (mix.wav, mix-report.txt with the peak, anything over the ceiling, every
+sound with its level and the layout warnings, and for --final the cut and normalised voice) into a folder next to
+the plan: <plan folder>/parts/<output name>/, or --parts-dir. Never beside the output, so an exports folder only
+ever gets the finished video. --from/--to render a stretch, --mix-only only the mix and its report, --sheet a
 contact sheet of the result at one frame a second. Needs ffmpeg.
 """
 import argparse
@@ -103,16 +114,15 @@ def colour(c, opacity=1.0):
 _fonts = {}
 
 
-def font(path, px, index=0):
+def font(path, px, index=0, label="a text item"):
+    if not path:
+        sys.exit(f"{label} has no font. Set the font file in the plan: \"font\" in \"text_style\" (for text) or "
+                 f"\"caption_style\" (for captions), or on the item itself.")
     key = (path, round(px * 4), index)
     if key not in _fonts:
-        if path:
-            if not os.path.exists(path):
-                sys.exit(f"no font file at {path}")
-            _fonts[key] = ImageFont.truetype(path, size=max(1, int(round(px))), index=index)
-        else:
-            print("note: a text item has no font; drawing it in Pillow's default font", file=sys.stderr)
-            _fonts[key] = ImageFont.load_default(size=max(1, int(round(px))))
+        if not os.path.exists(path):
+            sys.exit(f"{label}: no font file at {path}")
+        _fonts[key] = ImageFont.truetype(path, size=max(1, int(round(px))), index=index)
     return _fonts[key]
 
 
@@ -125,11 +135,11 @@ def place(tile, x, y, w, h, rotation=0):
     return int(round(cx - a.shape[1] / 2)), int(round(cy - a.shape[0] / 2)), a
 
 
-def render_text(t, w, h):
+def render_text(t, w, h, label="a text item"):
     if "size" not in t or "text" not in t:
-        sys.exit(f"a text item needs \"text\" and \"size\" (in it or in its style): {t}")
+        sys.exit(f"{label} needs \"text\" and \"size\" (in it or in its style): {t}")
     px = t["size"] * K * w                      # the em size in canvas px
-    f = font(t.get("font"), px, t.get("font_index", 0))
+    f = font(t.get("font"), px, t.get("font_index", 0), label)
     lines = str(t["text"]).split("\n")
     asc, desc = f.getmetrics()
     lh = asc + desc
@@ -231,10 +241,30 @@ def resolve(base, p):
     return None if p in (None, "", "-") else mc.resolve(p, base)
 
 
+def layout_warnings(name, start, end, sprite, w, h):
+    """Where a drawn text or caption is hard to read on a phone: off the frame, or under the platforms' buttons."""
+    if sprite is None:
+        return []
+    x0, y0, a = sprite
+    x1, y1 = x0 + a.shape[1], y0 + a.shape[0]
+    where = f"{name} at {start:.2f}-{end:.2f} s"
+    out = []
+    if x0 < 0 or x1 > w or y0 < 0 or y1 > h:
+        out.append(f"{where} runs off the frame ({a.shape[1]} px wide on a {w} px frame, from x {x0} to {x1})")
+    if 0.8 * h < y1 <= h:
+        out.append(f"{where} reaches into the bottom 20% of the frame (down to {y1 / h:.0%}), under the platforms' "
+                   f"caption and username")
+    if 0.85 * w < x1 <= w:
+        out.append(f"{where} reaches into the right 15% of the frame (out to {x1 / w:.0%}), under the platforms' "
+                   f"buttons")
+    return out
+
+
 def build_items(plan, base, fps, w, h):
-    """Every visual item with its frames, side, order and a pre-drawn sprite (overlays are read as they play)."""
+    """Every visual item with its frames, side, order and a pre-drawn sprite (overlays are read as they play), the
+    captions, and the layout warnings for text and captions."""
     fr = lambda t: int(round(t * fps))
-    items = []
+    items, warnings = [], []
     for kind, key in (("overlay", "overlays"), ("still", "stills"), ("picture", "pictures"), ("text", "text")):
         for n, it in enumerate(plan.get(key, [])):
             it = dict(plan.get("text_style", {}), **it) if kind == "text" else dict(it)
@@ -255,7 +285,11 @@ def build_items(plan, base, fps, w, h):
             elif kind == "picture":
                 sprite = trim(render_picture(it, w, h))
             elif kind == "text":
-                sprite = trim(render_text(it, w, h))
+                if it.get("font"):
+                    it["font"] = resolve(base, it["font"])
+                name = f"text[{n}] \"{str(it.get('text', '')).replace(chr(10), ' / ')}\""
+                sprite = trim(render_text(it, w, h, name))
+                warnings += layout_warnings(name, it["start"], it["end"], sprite, w, h)
             items.append(dict(kind=kind, side=side, z=it.get("z", 0), n=n, f0=f0, f1=f1, item=it, sprite=sprite,
                               proc=None, done=False, label=f"{key}[{n}] " + (os.path.basename(it.get("file", "")) or str(it.get("text", "")).replace("\n", " / "))))
     items.sort(key=lambda i: (i["z"], KIND_ORDER[i["kind"]], i["n"]))
@@ -263,8 +297,13 @@ def build_items(plan, base, fps, w, h):
     style = plan.get("caption_style", {})
     for n, c in enumerate(plan.get("captions", [])):
         c = dict(style, **c)
-        caps.append(dict(f0=fr(c["start"]), f1=fr(c["end"]), sprite=trim(render_text(c, w, h)), text=c["text"]))
-    return items, caps
+        if c.get("font"):
+            c["font"] = resolve(base, c["font"])
+        name = f"captions[{n}] \"{c.get('text', '')}\""
+        sprite = trim(render_text(c, w, h, name))
+        warnings += layout_warnings(name, c["start"], c["end"], sprite, w, h)
+        caps.append(dict(f0=fr(c["start"]), f1=fr(c["end"]), sprite=sprite, text=c["text"]))
+    return items, caps, warnings
 
 
 def overlay_frame(o, f, fps, w, h):
@@ -342,25 +381,48 @@ def main():
     p.add_argument("--mix-only", action="store_true")
     p.add_argument("--sheet")
     p.add_argument("--overwrite", action="store_true")
+    p.add_argument("--parts-dir", help="where the working files go; default <plan folder>/parts/<output name>")
+    p.add_argument("--strict", action="store_true", help="stop on any layout warning instead of rendering")
     a = p.parse_args()
 
     plan = json.load(open(a.plan))
     base_dir = os.path.dirname(os.path.abspath(a.plan))
     if a.final and os.path.exists(a.out) and not a.overwrite:
         sys.exit(f"{a.out} exists: a final render is always a new file (--overwrite to replace it)")
-    parts = os.path.splitext(a.out)[0] + "-parts"
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    parts = os.path.abspath(a.parts_dir or os.path.join(base_dir, "parts",
+                                                         os.path.splitext(os.path.basename(a.out))[0]))
+    if parts == os.path.dirname(os.path.abspath(a.out)):
+        sys.exit("--parts-dir is the output's own folder: give the working files a folder of their own")
     os.makedirs(parts, exist_ok=True)
     ceiling = 10 ** ((a.ceiling if a.ceiling is not None else plan.get("ceiling_db", -1.0)) / 20)
     report = []
 
-    # the picture source and the voice
+    # the frame, then text and captions drawn and checked before anything slow
     if a.final:
         for key in ("footage", "cutplan"):
             if key not in plan:
                 sys.exit(f"--final needs \"{key}\" in the plan")
-        footage, cutplan = resolve(base_dir, plan["footage"]), resolve(base_dir, plan["cutplan"])
         fps = pl.as_fps(plan.get("fps", 30))
         w, h = plan.get("size", [1080, 1920])
+    else:
+        layers = resolve(base_dir, plan.get("layers", "layers"))
+        info = json.load(open(os.path.join(layers, "frames.json")))
+        fps, (w, h) = pl.as_fps(info["fps"]), info["size"]
+    fps_f = float(fps)
+    items, caps = [], []
+    if not a.mix_only:
+        items, caps, warnings = build_items(plan, base_dir, fps_f, w, h)
+        for line in warnings:
+            print("layout:", line)
+        report += ["layout: " + line for line in warnings] or ["layout: every text and caption fits the frame"]
+        if warnings and a.strict:
+            open(os.path.join(parts, "mix-report.txt"), "w").write("\n".join(report) + "\n")
+            sys.exit(f"--strict: {len(warnings)} layout warning(s), nothing rendered")
+
+    # the picture source and the voice
+    if a.final:
+        footage, cutplan = resolve(base_dir, plan["footage"]), resolve(base_dir, plan["cutplan"])
         rows = pl.read_plan(cutplan)["rows"]
         warn = pl.hdr_warning(footage)
         if warn:
@@ -380,12 +442,8 @@ def main():
             report.append(line)
         voice = mc.decode(voice_file) * 10 ** (plan.get("voice_gain_db", 0) / 20)
     else:
-        layers = resolve(base_dir, plan.get("layers", "layers"))
-        info = json.load(open(os.path.join(layers, "frames.json")))
-        fps, (w, h) = pl.as_fps(info["fps"]), info["size"]
         n_frames, seconds = info["frames"], info["seconds"]
         voice = mc.edit_voice(plan, base_dir)
-    fps_f = float(fps)
 
     # the mix
     length = int(round(seconds * mc.SR))
@@ -415,12 +473,12 @@ def main():
         return
 
     # the picture
-    items, caps = build_items(plan, base_dir, fps_f, w, h)
     under = [i for i in items if i["side"] == "under"]
     over = [i for i in items if i["side"] == "over"]
-    print("stack, bottom to top: base, " + ", ".join(i["label"] for i in under) + (", " if under else "")
-          + "my cut-out, " + ", ".join(i["label"] for i in over) + (", " if over else "")
-          + f"captions ({len(caps)})")
+    cutout = bool(ed.masks) if a.final else os.path.exists(os.path.join(layers, "me.mov"))
+    stack = ["base"] + [i["label"] for i in under] + (["my cut-out"] if cutout else []) + \
+        [i["label"] for i in over] + [f"captions ({len(caps)})"]
+    print("stack, bottom to top: " + ", ".join(stack))
     f0 = int(round(a.t0 * fps_f))
     f1 = n_frames if a.t1 is None else min(n_frames, int(round(a.t1 * fps_f)))
     if a.final:

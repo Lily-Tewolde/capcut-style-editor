@@ -60,13 +60,23 @@ def make_clip(out):
     if len(chunks) != len(SENTENCES):
         sys.exit(f"expected {len(SENTENCES)} spoken sentences, measured {len(chunks)}: {chunks}")
     toks = [{"text": "[_BEG_]", "offsets": {"from": 0, "to": 0}, "t_dtw": -1}]
+    inner = [r for r in cut.quiet_runs(speech) if r[1] - r[0] >= 0.15]
     for (a, b), sentence in zip(chunks, SENTENCES):
-        words = sentence.split()
-        step = (b - a) / len(words)
-        for i, w in enumerate(words):
-            t = a + i * step + 0.06   # whisper's times usually run a little late
-            toks.append({"text": " " + w, "offsets": {"from": int(t * 1000), "to": int((t + step) * 1000)},
-                         "t_dtw": int(round(t * 100))})
+        # where a sentence has comma pauses the speech shows, its words follow them, like a real transcript
+        parts = [p.split() for p in sentence.split(",") if p.strip()]
+        gaps = [r for r in inner if a < r[0] and r[1] < b]
+        spans = [(a, b)]
+        if len(gaps) == len(parts) - 1:
+            edges = [a] + [x for g in gaps for x in g] + [b]
+            spans = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
+        else:
+            parts = [sentence.split()]
+        for (pa, pb), words in zip(spans, parts):
+            step = (pb - pa) / len(words)
+            for i, w in enumerate(words):
+                t = pa + i * step + 0.06   # whisper's times usually run a little late
+                toks.append({"text": " " + w, "offsets": {"from": int(t * 1000), "to": int((t + step) * 1000)},
+                             "t_dtw": int(round(t * 100))})
     (out / "transcripts" / "clip.whisper.json").write_text(json.dumps({"transcription": [{"tokens": toks}]}))
     (out / "transcripts" / "clip.txt").write_text(" ".join(SENTENCES) + "\n")
     return chunks

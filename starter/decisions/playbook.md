@@ -2,7 +2,9 @@
 
 The order of work for a new video, from the raw clip to the merged pull request. Each stage says what to do, the tools, what to check before moving on, and which decision log holds the why. The rules for how I edit are in `style-guide.md`, the recipe is in `CLAUDE.md`, and CapCut's quirks are in `capcut-notes.md`; this page is the order. Folder locations live in `paths.local.md`, so commands here use placeholders like `<raw clip>` and `<draft>`. "Public repo" means capcut-style-editor. The scripts are in `scripts/` (index in `scripts/README.md`), and `work/<video>/` holds each video's own files (git-ignored).
 
-Not every video needs every stage. When one doesn't apply (no overlays, already centred, nothing on the wall), skip it and say so.
+Not every video needs every stage. When one doesn't apply (no overlays, already centred, nothing on the wall), skip it and say so. On the FFmpeg route (no CapCut), stages 4, 5, 10 and 11 change: see "The FFmpeg route" at the end.
+
+A few stages name tools in the public repo's `build/` folder (the glance finder, the text placer, the wall map, the preview). If your copy of the public repo has no `build/` folder yet, do those checks by eye: face strips for glances, and test frames from `scripts/vision/preview4.swift` for readable text.
 
 ## Before starting
 - **The flow: cut first, two gates, one CapCut write.**
@@ -215,6 +217,17 @@ Starting motion settings: every move a spring with no overshoot (`spring` dampin
 **Do:** the steps are in `CLAUDE.md` > End-of-session cleanup. A file that's only in iCloud can go to the Trash the same way without downloading it: it lands in iCloud Drive's own Trash as a placeholder, so the space it frees is in iCloud, not on this computer. Pick files with a glob rather than a typed name: screen recordings have a narrow no-break space before AM or PM.
 
 **Check before moving on:** every clip on the draft's timeline has its file, every mask folder is there, every font is installed.
+
+## The FFmpeg route
+For a creator without CapCut, or on CapCut 10 or newer. Stages 1 to 3 (transcript, audit, cut, hook check, gate 1) and the lanes in 6 to 9 are the same; what goes into a CapCut draft goes into one JSON plan instead (`uv run scripts/preview/full_preview.py --help` shows its shape), and the agent renders the finished video.
+- **Stage 4, voice:** no processed copy is needed for the render. `full_preview.py --final --lufs <my target>` brings my voice to my loudness in two passes and keeps the sound effects under the ceiling. Still make a before/after m4a at gate 1, so I pick the level by ear.
+- **Stage 5, layers:** no draft, so no masks, locks or track order. A cut-out of me only matters if text sits behind me; then build the layers with `uv run scripts/preview/preview_layers.py` and put the text under the `me` layer in the plan.
+- **Stages 6 to 8:** big text, pictures and sounds become plan entries with their times, positions and font files. `full_preview.py` warns about any text wider than the frame or in the platforms' bottom 20% and right 15% (`--strict` makes those failures); fix every warning.
+- **Stage 11, captions:** `uv run scripts/cut/cut.py onsets ... --json onsets.json`, then `uv run scripts/preview/captions_plan.py onsets.json <whole-cut m4a> --into <plan.json>` with my caption rules (words per caption, width, pause breaks, lead, minimum and hold frames, case, font, size, colour, position) adds them to the plan. It lists any caption it couldn't fit. Centred captions need `--max-width 0.7` or less to stay clear of the right 15%, where the platforms put their buttons.
+- **Gate 2:** render the full preview (`full_preview.py <plan> <out> --sheet <png>`) into `work/<video>/`, put it on my review page with a contact sheet, and get all my notes at once.
+- **Stage 10, the final:** `full_preview.py <plan> work/<video>/final.mp4 --final --lufs <target> --parts-dir work/<video>/parts`, check it (length against the cut plan, loudness, a few stills), then copy the MP4 into my exports folder as a new file.
+- **Learning:** my gate 2 notes are the corrections. Each goes into `learnings-log.md` and becomes a rule in `style-guide.md`.
+- **Cleanup:** `python3 scripts/cleanup_report.py --work work/<video>` lists the work folder's biggest items and any copies of the export.
 
 ## Make the next video faster
 After each video, list what was slow and what could be scripted or reused next time. Everything here is a suggestion until I decide it.

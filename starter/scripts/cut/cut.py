@@ -249,8 +249,35 @@ def read_words(path):
     return out
 
 
-def piece_words(words, s0, s1):
-    return [w for w in words if s0 - 0.02 <= w[0] < s1]
+def speech_stretches(speech):
+    """[(start, end)] of the speech between real pauses."""
+    edges = [0.0]
+    for a, b in quiet_runs(speech):
+        if b - a >= MIN_PAUSE:
+            edges += [a, b]
+    edges.append(len(speech) * HOP)
+    return [(edges[i], edges[i + 1]) for i in range(0, len(edges) - 1, 2) if edges[i + 1] > edges[i]]
+
+
+def piece_words(words, s0, s1, stretches=None):
+    """The words said inside a piece. Whisper's word times can be a little early or late, so with the loudness's
+    speech stretches a word goes with the stretch nearest its time: a stretch wholly inside the piece brings all its
+    words, one wholly outside none, and only a stretch the piece cuts through falls back to the word's own time."""
+    if not stretches:
+        return [w for w in words if s0 - 0.02 <= w[0] < s1]
+    out = []
+    for w in words:
+        t = w[0]
+        a, b = min(stretches, key=lambda r: 0 if r[0] <= t < r[1] else min(abs(t - r[0]), abs(t - r[1])))
+        if a >= s0 - 0.05 and b <= s1 + 0.05:
+            out.append(w)
+        elif b > s0 and a < s1 and s0 - 0.02 <= t < s1:
+            out.append(w)
+    return out
+
+
+def plain(text):
+    return re.sub(r"[^\w\s]", "", text.lower().replace("(cont.)", "")).split()
 
 
 def repeats_inside(ws):
@@ -275,11 +302,12 @@ def cmd_check(a):
     db, thr, speech = loudness(a.raw)
     runs = quiet_runs(speech)
     words = read_words(a.words) if a.words else None
+    stretches = speech_stretches(speech)
     rows = plan["rows"]
     print(f"loudness threshold {thr:.1f} dB; a real pause is {MIN_PAUSE:.2f} s or more")
     problems, fixed, report = 0, [], []
     for i, r in enumerate(rows):
-        s0, s1, notes = r["s0"], r["s1"], []
+        s0, s1, notes, fine = r["s0"], r["s1"], [], []
         k0, run0 = where(s0, runs)
         k1, run1 = where(s1 - 1e-6, runs)
         if k0 != "pause":
@@ -294,17 +322,25 @@ def cmd_check(a):
             notes.append(f"end {s1:.2f} leaves only {max(0, s1 - run1[0]):.2f} s after the last sound")
         inner = pauses_between(runs, s0 + LEAD, s1 - TAIL, MIN_PAUSE)
         for pa, pb in inner:
-            long_ = a.max_pause is not None and pb - pa > a.max_pause
-            notes.append(f"pause of {pb - pa:.2f} s inside, at {pa:.2f}" + (" (longer than --max-pause)" if long_ else ""))
+            if a.max_pause is None:
+                notes.append(f"pause of {pb - pa:.2f} s inside, at {pa:.2f} (set --max-pause to my rule)")
+            elif pb - pa > a.max_pause:
+                notes.append(f"pause of {pb - pa:.2f} s inside, at {pa:.2f} (longer than --max-pause)")
+            else:
+                fine.append(f"pause of {pb - pa:.2f} s inside, at {pa:.2f}: within --max-pause, fine")
         if words is not None:
-            ws = piece_words(words, s0, s1)
+            ws = piece_words(words, s0, s1, stretches)
             r["words"] = ws
+            said, heard = plain(r["cells"][-1]), [x for w in ws for x in plain(w[2])]
+            if said and heard and said != heard:
+                notes.append(f"What I say doesn't match the words in this piece: heard \"{' '.join(heard)}\" "
+                             f"(a word cut off or left over at an edge?)")
             for t, phrase in repeats_inside(ws):
                 notes.append(f"said twice in a row at {t:.2f}: \"{phrase}\" (a stutter? keep the last clean run)")
             if not ws:
                 notes.append("no words from the transcript fall in this piece")
         problems += len(notes)
-        report.append((r, notes))
+        report.append((r, notes, fine))
 
         # the safe fixes, for --write
         n0 = fix_start(s0, runs) if (k0 != "pause" or run0[1] - s0 < LEAD) else s0
@@ -318,9 +354,12 @@ def cmd_check(a):
                     parts.append((start, min(pb, pa + TAIL)))
                     start = max(pa, pb - LEAD)
         parts.append((start, n1))
-        for k, (p0, p1) in enumerate([pp for pp in parts if pp[1] - pp[0] > 0.05]):
+        kept = [pp for pp in parts if pp[1] - pp[0] > 0.05]
+        for k, (p0, p1) in enumerate(kept):
             cells = list(r["cells"])
-            if k:
+            if len(kept) > 1 and words is not None:
+                cells[-1] = " ".join(w[2] for w in piece_words(words, p0, p1, stretches)) or cells[-1]
+            elif k:
                 cells[-1] = "(cont.) " + cells[-1]
             fixed.append((cells, p0, p1))
 
@@ -352,11 +391,13 @@ def cmd_check(a):
                 problems += 1
 
     total = sum(r["s1"] - r["s0"] for r in rows)
-    for r, notes in report:
+    for r, notes, fine in report:
         mark = "ok " if not notes else "!! "
         print(f"{mark}piece {r['n']:>3}  {r['s0']:8.2f}-{r['s1']:<8.2f} {r['s1'] - r['s0']:5.2f} s")
         for n in notes:
             print(f"        {n}")
+        for n in fine:
+            print(f"        - {n}")
     print(f"{len(rows)} pieces, {total:.2f} s; {problems} things to look at")
     if a.write:
         write_plan(plan, fixed, a.write)
@@ -421,10 +462,13 @@ def cmd_hook(a):
           + (", ".join(f"{x:.2f}-{y:.2f}" for x, y in gaps) or "none"))
     if a.words:
         words = read_words(a.words)
+        stretches = speech_stretches(loudness(a.raw)[2])
         lines = []
         for r in rows:
-            for w in piece_words(words, r["s0"], r["s1"]):
-                lines.append(f"{r['edit0'] + w[0] - r['s0']:6.2f}  {w[2]}")
+            for w in piece_words(words, r["s0"], plan["rows"][rows.index(r)]["s1"], stretches):
+                if w[0] - r["s0"] >= r["s1"] - r["s0"]:
+                    continue
+                lines.append(f"{r['edit0'] + max(w[0], r['s0']) - r['s0']:6.2f}  {w[2]}")
         Path(a.out, "hook_words.txt").write_text("\n".join(lines) + "\n")
         print(f"hook_words.txt: {len(lines)} words with their edit times (whisper's times; it often runs a little late)")
 
@@ -459,13 +503,14 @@ def cmd_onsets(a):
     plan = read_plan(a.plan)
     db, thr, speech = loudness(a.raw)
     words = read_words(a.words)
+    stretches = speech_stretches(speech)
     n = len(db)
     rising = [i for i in range(1, n) if speech[i] and not speech[i - 1]]
     out, t = [], 0.0
     for r in plan["rows"]:
         prev_tw, prev_on = r["s0"] - 0.35, r["s0"] - HOP
-        for w in piece_words(words, r["s0"], r["s1"]):
-            tw = w[0]
+        for w in piece_words(words, r["s0"], r["s1"], stretches):
+            tw = max(w[0], r["s0"])
             # a pause only counts for this word if it comes after the word before it
             lo = int(max(r["s0"], prev_tw + 0.05, prev_on + 0.05, tw - 0.35) / HOP)
             hi = int(min(r["s1"], tw + 0.10) / HOP)
