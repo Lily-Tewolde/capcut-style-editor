@@ -1,0 +1,12 @@
+{
+  "name": "capcut-style-editor",
+  "owner": { "name": "Lily Tewolde", "url": "https://github.com/Lily-Tewolde" },
+  "description": "Skills and agents for editing talking-head videos in your own style, with CapCut or FFmpeg.",
+  "plugins": [
+    {
+      "name": "capcut-style-editor",
+      "source": "./",
+      "description": "Learns your editing style from your own finished videos, then edits each new raw clip that way: a cut checked against the real audio, a hook check, two review gates, and a CapCut draft or a finished video."
+    }
+  ]
+}

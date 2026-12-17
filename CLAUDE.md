@@ -2,6 +2,12 @@
 
 This repo is public. It is the generic method: learn a creator's editing style from their own CapCut projects and build new edits as editable CapCut drafts. My own style lives in my private style repo, never here.
 
+## What's where
+- `starter/`: the home base a creator copies to start their own private style repo. It stays blank of any creator's style, and its files are written in the creator's first person ("my style guide", "ask me").
+- `skills/`, `agents/`, `.claude-plugin/`: the Claude Code plugin and its marketplace. Run `claude plugin validate .` after changing any of them.
+- `learn/`, `build/`, `scripts/`: the public tools the starter's playbook calls.
+- `docs/readme/`: the README's SVG logo, buttons and diagram.
+
 ## Never in this repo
 - Anything specific to me or any one creator: fonts, colours, positions, sizes, timings, presets, templates, example values copied from a real project, or anything from a learnings log. Examples use obvious placeholders (`<caption font>`), never a real value.
 - Video, audio, images, CapCut project folders or project files, transcripts of real footage.

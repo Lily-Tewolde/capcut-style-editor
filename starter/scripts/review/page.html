@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review</title>
+<style>
+  :root { --ink:#1d1d1f; --mute:#6e6e73; --line:#e5e5ea; --bg:#f5f5f7; --card:#fff; --blue:#0a66ff; --green:#1f9d55; --amber:#b25e00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:5; background:rgba(245,245,247,.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+  .bar { max-width:1180px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  .bar h1 { font-size:17px; margin:0; font-weight:650; flex:1; }
+  .count { font-size:13px; color:var(--mute); }
+  .count b { color:var(--ink); }
+  .saved { font-size:12px; color:var(--mute); min-width:90px; text-align:right; }
+  main { max-width:1180px; margin:0 auto; padding:20px 24px 80px; }
+  section { margin-bottom:28px; }
+  .sechead { display:flex; align-items:baseline; gap:12px; margin:8px 0 12px; }
+  .sechead h2 { font-size:20px; margin:0; font-weight:700; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:20px; background:#e8f0ff; color:var(--blue); font-weight:600; }
+  .tag.done { background:#e6f4ea; color:var(--green); }
+  .intro { color:var(--mute); margin:-4px 0 14px; max-width:760px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .card.reviewed { border-color:#cfe8d8; }
+  .card.new { box-shadow:0 0 0 2px var(--blue) inset; }
+  .card h3 { font-size:15px; margin:0; font-weight:650; display:flex; gap:8px; align-items:center; }
+  .card h3 .dot { width:8px; height:8px; border-radius:50%; background:#c7c7cc; flex:none; }
+  .card.reviewed h3 .dot { background:var(--green); }
+  .card.new h3 .dot { background:var(--blue); }
+  .look { font-size:13.5px; color:#3a3a3c; margin:0; }
+  .media video, .media img { width:100%; border-radius:10px; background:#000; display:block; }
+  .media img { background:#ddd; }
+  .media audio { width:100%; }
+  .media.portrait video { max-height:560px; object-fit:contain; }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:6px; }
+  .thumbs img { cursor:zoom-in; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; font-size:13.5px; border:1px solid var(--line); background:#fff; border-radius:20px; padding:6px 12px; cursor:pointer; color:var(--ink); }
+  button:hover { border-color:#c7c7cc; }
+  button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.ok.on { background:var(--green); border-color:var(--green); }
+  button.chg.on { background:var(--amber); border-color:var(--amber); }
+  textarea { width:100%; min-height:64px; resize:vertical; font:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+  textarea:focus { outline:2px solid #b9d2ff; border-color:transparent; }
+  .notes { position:relative; }
+  .notes textarea { padding-right:96px; }
+  button.mic { position:absolute; right:8px; top:8px; display:flex; align-items:center; gap:6px; padding:4px 10px; font-size:12.5px; }
+  button.mic svg { width:13px; height:13px; }
+  button.mic.rec { background:#d70015; border-color:#d70015; color:#fff; }
+  button.mic.rec::before { content:""; width:7px; height:7px; border-radius:50%; background:#fff; animation:blink 1s infinite; }
+  button.mic.busy { color:var(--mute); cursor:progress; }
+  @keyframes blink { 50% { opacity:.2; } }
+  .send { margin-top:14px; display:flex; align-items:center; gap:12px; }
+  .send button { background:var(--blue); color:#fff; border-color:var(--blue); padding:8px 16px; font-weight:600; }
+  .send .when { font-size:13px; color:var(--green); }
+  details.earlier > summary { cursor:pointer; color:var(--mute); margin:24px 0 12px; font-weight:600; }
+  .empty { color:var(--mute); padding:40px 0; text-align:center; }
+  .lightbox { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:20; cursor:zoom-out; }
+  .lightbox img { max-width:94vw; max-height:94vh; border-radius:8px; }
+</style>
+</head>
+<body>
+<header><div class="bar"><h1 id="title">Review</h1><span class="count" id="count"></span><span class="saved" id="saved"></span></div></header>
+<main id="main"><div class="empty">Loading…</div></main>
+<div class="lightbox" id="lb"><img id="lbimg" alt=""></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+let state = { review: { sections: [] }, notes: {}, stamp: null };
+const seenKey = "review-seen:" + location.port;
+const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || "[]"));
+const timers = {};
+let needsRender = false;
+
+const fileUrl = p => "/files/" + p.split("/").map(encodeURIComponent).join("/");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function reviewed(id) {
+  const n = state.notes[id] || {};
+  return !!(n.verdict || n.choice || (n.note && n.note.trim()));
+}
+
+function mediaHtml(it) {
+  const files = it.files || [];
+  if (it.kind === "video") return `<div class="media ${it.portrait === false ? "" : "portrait"}">${files.map(f => `<video controls preload="metadata" playsinline src="${fileUrl(f)}"></video>`).join("")}</div>`;
+  if (it.kind === "audio") return `<div class="media">${files.map(f => `<audio controls preload="metadata" src="${fileUrl(f)}"></audio>`).join("")}</div>`;
+  if (it.kind === "image") return `<div class="media">${files.map(f => `<img loading="lazy" src="${fileUrl(f)}" data-zoom alt="">`).join("")}</div>`;
+  if (it.kind === "images") return `<div class="media thumbs">${files.map(f => `<img loading="lazy" src="${fileUrl(f)}" data-zoom alt="">`).join("")}</div>`;
+  return "";
+}
+
+function cardHtml(it) {
+  const n = state.notes[it.id] || {};
+  const isNew = !seen.has(it.id);
+  const opts = (it.options || []).map(o => `<button class="opt ${n.choice === o ? "on" : ""}" data-choice="${esc(o)}">${esc(o)}</button>`).join("");
+  return `<div class="card ${reviewed(it.id) ? "reviewed" : ""} ${isNew ? "new" : ""}" data-id="${esc(it.id)}">
+    <h3><span class="dot"></span>${esc(it.title)}</h3>
+    ${it.look_for ? `<p class="look">${esc(it.look_for)}</p>` : ""}
+    ${mediaHtml(it)}
+    ${opts ? `<div class="row">${opts}</div>` : ""}
+    <div class="row">
+      <button class="ok ${n.verdict === "good" ? "on" : ""}" data-verdict="good">Looks good</button>
+      <button class="chg ${n.verdict === "change" ? "on" : ""}" data-verdict="change">Needs a change</button>
+    </div>
+    <div class="notes"><textarea placeholder="Notes for Claude: type, or press Speak (saved as you go)">${esc(n.note || "")}</textarea>${micButton(it.id)}</div>
+  </div>`;
+}
+
+const MIC_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>';
+let rec = null;   // {id, recorder, stream, chunks, started}
+let busyId = null;
+function micButton(id) {
+  if (rec && rec.id === id) return `<button class="mic rec" data-mic="${esc(id)}">Stop</button>`;
+  if (busyId === id) return `<button class="mic busy" data-mic="${esc(id)}" disabled>Transcribing…</button>`;
+  return `<button class="mic" data-mic="${esc(id)}" title="Speak a note: transcribed on this Mac">${MIC_SVG}Speak</button>`;
+}
+function refreshMic(id) {
+  const box = document.querySelector(`.card[data-id="${CSS.escape(id)}"] .notes`);
+  if (!box) return;
+  box.querySelector("button.mic").outerHTML = micButton(id);
+}
+async function startRec(id) {
+  if (rec) await stopRec();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+    const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+    rec = { id, recorder, stream, chunks: [] };
+    recorder.ondataavailable = e => e.data.size && rec && rec.chunks.push(e.data);
+    recorder.start();
+    refreshMic(id);
+  } catch (e) { $("#saved").textContent = "Mic not allowed"; }
+}
+async function stopRec() {
+  if (!rec) return;
+  const r = rec; rec = null;
+  const done = new Promise(res => r.recorder.onstop = res);
+  r.recorder.stop(); await done;
+  r.stream.getTracks().forEach(t => t.stop());
+  busyId = r.id; refreshMic(r.id);
+  $("#saved").textContent = "Transcribing…";
+  try {
+    const resp = await fetch("/api/dictate", { method: "POST", headers: { "Content-Type": "audio/webm" }, body: new Blob(r.chunks, { type: "audio/webm" }) });
+    const j = await resp.json();
+    if (j.ok && j.text) {
+      const ta = document.querySelector(`.card[data-id="${CSS.escape(r.id)}"] textarea`);
+      const before = (ta ? ta.value : (state.notes[r.id] || {}).note || "").trimEnd();
+      const value = before ? before + " " + j.text : j.text;
+      if (ta) ta.value = value;
+      await setNote(r.id, { note: value });
+    } else { $("#saved").textContent = j.ok ? "Didn't catch that" : "Transcription failed"; }
+  } catch (e) { $("#saved").textContent = "Transcription failed"; }
+  busyId = null; refreshMic(r.id);
+}
+
+function sectionHtml(sec) {
+  const sent = (state.notes._sent || {})[sec.id];
+  return `<section data-sec="${esc(sec.id)}">
+    <div class="sechead"><h2>${esc(sec.title)}</h2>${sec.status === "done" ? `<span class="tag done">Done</span>` : `<span class="tag">Review now</span>`}</div>
+    ${sec.intro ? `<p class="intro">${esc(sec.intro)}</p>` : ""}
+    <div class="grid">${(sec.items || []).map(cardHtml).join("")}</div>
+    ${sec.status === "done" ? "" : `<div class="send"><button data-send="${esc(sec.id)}">I'm done with this section</button><span class="when">${sent ? "Sent " + esc(sent) : ""}</span></div>`}
+  </section>`;
+}
+
+function render() {
+  const r = state.review;
+  $("#title").textContent = r.video ? `Review: ${r.video}` : "Review";
+  document.title = $("#title").textContent;
+  const open = (r.sections || []).filter(s => s.status !== "done");
+  const done = (r.sections || []).filter(s => s.status === "done");
+  const todo = open.flatMap(s => s.items || []).filter(it => !reviewed(it.id)).length;
+  $("#count").innerHTML = open.length ? `<b>${todo}</b> left to review` : "Nothing to review right now";
+  const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(".card");
+  const keep = focused ? { id: focused.dataset.id, value: document.activeElement.value, pos: document.activeElement.selectionStart } : null;
+  const playing = [...document.querySelectorAll("video,audio")].map(m => ({ src: m.getAttribute("src"), t: m.currentTime, paused: m.paused }));
+  $("#main").innerHTML = (open.map(sectionHtml).join("") || `<div class="empty">Nothing to review right now. New items show up here by themselves.</div>`)
+    + (done.length ? `<details class="earlier"><summary>Earlier (${done.length})</summary>${done.map(sectionHtml).join("")}</details>` : "");
+  playing.forEach(p => { const m = document.querySelector(`[src="${p.src}"]`); if (m && p.t) { m.currentTime = p.t; if (!p.paused) m.play().catch(() => {}); } });
+  if (keep) {
+    const ta = document.querySelector(`.card[data-id="${CSS.escape(keep.id)}"] textarea`);
+    if (ta) { ta.value = keep.value; ta.focus(); ta.setSelectionRange(keep.pos, keep.pos); }
+  }
+}
+
+async function post(path, body) {
+  $("#saved").textContent = "Saving…";
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  $("#saved").textContent = j.ok ? "Saved" : "Not saved";
+  return j;
+}
+
+async function setNote(id, patch) {
+  state.notes[id] = Object.assign({}, state.notes[id], patch);
+  needsRender = true;   // the count and the card's dot catch up once I'm not typing or recording
+  seen.add(id); localStorage.setItem(seenKey, JSON.stringify([...seen]));
+  await post("/api/note", Object.assign({ id }, patch));
+}
+
+document.addEventListener("click", async e => {
+  const z = e.target.closest("[data-zoom]");
+  if (z) { $("#lbimg").src = z.src; $("#lb").style.display = "flex"; return; }
+  if (e.target.closest("#lb")) { $("#lb").style.display = "none"; return; }
+  const card = e.target.closest(".card");
+  const b = e.target.closest("button");
+  if (b && b.dataset.mic !== undefined) {
+    if (rec && rec.id === b.dataset.mic) await stopRec(); else if (busyId !== b.dataset.mic) await startRec(b.dataset.mic);
+    return;
+  }
+  if (b && b.dataset.send) {
+    await post("/api/send", { section: b.dataset.send });
+    (state.notes._sent = state.notes._sent || {})[b.dataset.send] = new Date().toLocaleString();
+    render(); return;
+  }
+  if (!card || !b) return;
+  const id = card.dataset.id, cur = state.notes[id] || {};
+  if (b.dataset.choice !== undefined) await setNote(id, { choice: cur.choice === b.dataset.choice ? "" : b.dataset.choice });
+  if (b.dataset.verdict) await setNote(id, { verdict: cur.verdict === b.dataset.verdict ? "" : b.dataset.verdict });
+  render();
+});
+
+document.addEventListener("input", e => {
+  const ta = e.target.closest("textarea"); if (!ta) return;
+  const id = ta.closest(".card").dataset.id;
+  state.notes[id] = Object.assign({}, state.notes[id], { note: ta.value });
+  $("#saved").textContent = "Typing…";
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(() => setNote(id, { note: ta.value }), 600);
+});
+
+const typing = () => document.activeElement && document.activeElement.tagName === "TEXTAREA";
+async function poll() {
+  try {
+    const j = await (await fetch("/api/review", { cache: "no-store" })).json();
+    if (j.stamp !== state.stamp) {
+      const local = state.notes;
+      state = j;
+      for (const [k, v] of Object.entries(local)) if (v && v.note !== undefined) state.notes[k] = Object.assign({}, state.notes[k], { note: v.note });
+      if (typing() || rec || busyId) needsRender = true; else render();
+    }
+  } catch (e) { $("#saved").textContent = "Offline"; }
+}
+setInterval(() => { if (needsRender && !typing() && !rec && !busyId) { needsRender = false; render(); } }, 1000);
+poll(); setInterval(poll, 4000);
+</script>
+</body>
+</html>
