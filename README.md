@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Lily-Tewolde/capcut-style-editor/actions/workflows/tests.yml"><img src="https://github.com/Lily-Tewolde/capcut-style-editor/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Claude%20Code-plugin-6D4AFF" alt="Claude Code plugin"></a>
   <img src="https://img.shields.io/badge/platform-macOS-555" alt="macOS">
@@ -14,9 +15,9 @@
   <img src="https://img.shields.io/badge/CapCut%209-or%20FFmpeg-555" alt="CapCut 9 or FFmpeg">
 </p>
 
-<p align="center"><b>Your raw talking-head clips, edited in your own style.</b></p>
+<p align="center"><b>Stop editing every short by hand: an AI video editor that learns your style from 3 of your videos.</b></p>
 
-<p align="center">It learns how you edit from your own finished videos. Built for Claude Code.</p>
+<p align="center">capcut-style-editor is an open-source Claude Code plugin that edits your talking-head TikToks, Reels and Shorts the way you would: clean cuts, captions, text and pictures, as a CapCut project or a finished video. It runs on your Mac.</p>
 
 <p align="center">
   <a href="#install"><img src="docs/readme/button-install.svg" height="56" alt="Install in Claude Code"></a>&nbsp;&nbsp;
@@ -146,6 +147,14 @@ These only read; they never change a project.
 The editing tools (the cut tool, the review page, picture cut-outs, masks, previews, the CapCut write tools) live in [`starter/scripts/`](starter/scripts/), so every creator's home base carries its own copy. Their index is [`starter/scripts/README.md`](starter/scripts/README.md).
 
 </details>
+
+## Made something with it?
+
+I'd love to see it. [Share the link to your finished video](https://github.com/Lily-Tewolde/capcut-style-editor/issues/new?template=share-your-video.yml), and say whether it can go in a "Made with" gallery here. Links only, please: video files don't go in this repo.
+
+## Testing
+
+`python3 -m unittest discover -s tests -v` runs the tests on your Mac: the cut tool on a spoken clip made with `say`, preview frames checked one by one, the CapCut tools on an anonymized test project, picture cut-outs, the review page, the guard, every Swift helper compiling, and every script the docs name. They run on every push too. `evals/` holds the plugin evals: `claude plugin eval . --scaffold --ablation none --no-publish` runs the skills end to end on made-up clips (each run is a real Claude Code session on your account).
 
 ## License
 

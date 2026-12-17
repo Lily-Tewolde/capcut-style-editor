@@ -1,0 +1,37 @@
+name: Share your video
+description: Made a video with this? Share the link to your finished post, and it may go in the "Made with" gallery.
+title: "Made with: <your video's title>"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        I'd love to see what you made! Post a link to your finished video (TikTok, Reels, Shorts or YouTube). Please share a link, not files: raw footage and video files don't go in this repo.
+  - type: input
+    id: link
+    attributes:
+      label: Link to your video
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Your name or handle, as you'd like to be credited
+  - type: dropdown
+    id: route
+    attributes:
+      label: Which route did you use?
+      options:
+        - CapCut draft
+        - FFmpeg (finished video, no CapCut)
+  - type: textarea
+    id: notes
+    attributes:
+      label: What worked, and what didn't?
+      description: Anything that tripped you up helps me make the next version better.
+  - type: checkboxes
+    id: gallery
+    attributes:
+      label: The gallery
+      options:
+        - label: It's fine to feature this video in the README's "Made with" gallery, with a still from it and a link back.

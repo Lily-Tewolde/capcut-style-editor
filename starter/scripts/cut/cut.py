@@ -54,6 +54,7 @@ import subprocess
 import sys
 import tempfile
 import wave
+from pathlib import Path
 
 HOP = 0.01          # seconds per loudness frame
 MIN_PAUSE = 0.15    # a quiet stretch at least this long is a real pause; shorter is inside a word
@@ -67,7 +68,7 @@ RANGE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*s?\s*$")
 # ---- the cut plan ---------------------------------------------------------------------------------------------
 
 def read_plan(path):
-    lines = open(path, encoding="utf-8").read().splitlines()
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
     header, src_col, edit_col, rows = None, None, None, []
     for i, line in enumerate(lines):
         if not line.strip().startswith("|"):
@@ -108,7 +109,7 @@ def write_plan(plan, pieces, path):
             cells[plan["edit"]] = f"{t:.2f}-{t + s1 - s0:.2f}"
         t += s1 - s0
         out.append("| " + " | ".join(cells) + " |")
-    open(path, "w", encoding="utf-8").write("\n".join(keep_before + out + keep_after) + "\n")
+    Path(path).write_text("\n".join(keep_before + out + keep_after) + "\n", encoding="utf-8")
 
 
 def pick(rows, spec):
@@ -141,9 +142,9 @@ def loudness(media):
         wav = os.path.join(tmp, "a.wav")
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", media, "-vn", "-ac", "1", "-ar", "16000",
                         "-c:a", "pcm_s16le", wav], check=True)
-        w = wave.open(wav)
-        sr = w.getframerate()
-        a = array.array("h", w.readframes(w.getnframes()))
+        with wave.open(wav) as w:
+            sr = w.getframerate()
+            a = array.array("h", w.readframes(w.getnframes()))
     hop = int(sr * HOP)
     db = []
     for i in range(0, len(a) - hop + 1, hop):
@@ -225,7 +226,7 @@ def nearest(t, runs):
 def read_words(path):
     """[(start, end, text, norm)] from whisper.cpp's full JSON (-ojf). A word's start is its first token's DTW time when
     there is one (much closer to the real onset than the segment offsets, though often a little late)."""
-    d = json.load(open(path, encoding="utf-8"))
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
     words = []
     for seg in d.get("transcription", []):
         for tok in seg.get("tokens", []):
@@ -424,7 +425,7 @@ def cmd_hook(a):
         for r in rows:
             for w in piece_words(words, r["s0"], r["s1"]):
                 lines.append(f"{r['edit0'] + w[0] - r['s0']:6.2f}  {w[2]}")
-        open(os.path.join(a.out, "hook_words.txt"), "w").write("\n".join(lines) + "\n")
+        Path(a.out, "hook_words.txt").write_text("\n".join(lines) + "\n")
         print(f"hook_words.txt: {len(lines)} words with their edit times (whisper's times; it often runs a little late)")
 
 
@@ -490,7 +491,7 @@ def cmd_onsets(a):
     print(f"{len(out)} words; whisper is more than a frame late on {len(late)} of them. Time text from 'edit', "
           f"never from whisper.")
     if a.json:
-        json.dump(out, open(a.json, "w"), ensure_ascii=False, indent=1)
+        Path(a.json).write_text(json.dumps(out, ensure_ascii=False, indent=1))
         print(f"wrote {a.json}")
 
 
