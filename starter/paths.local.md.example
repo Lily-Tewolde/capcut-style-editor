@@ -1,0 +1,23 @@
+# Where everything lives on this computer
+
+Copy this file to `paths.local.md` and fill it in. `paths.local.md` is git-ignored: file paths never go in git. CLAUDE.md imports it, so every session sees it.
+
+## My content (read only, except new files in my transcripts folder)
+- Content home: `<folder>` (if it's on the Desktop or in Documents with iCloud sync on, files can be cloud-only placeholders)
+- Raw footage comes in: `<folder>`
+- Finished exports: `<folder>`
+- Transcripts (the only content folder the agent writes to, new files only): `<folder>`
+- Pictures I use in edits: `<folder>`
+- Audio I use in edits: `<folder>`
+
+## CapCut
+- App: `/Applications/CapCut.app`, version `<version>`, downloaded from `<where>`
+- Drafts folder, the only place finished drafts get written: `~/Movies/CapCut/User Data/Projects/com.lveditor.draft`
+- Backups folder for as-built copies of each draft: `<folder>`
+- Desktop donor for restamping new drafts (my newest desktop project; update this when a newer one appears): `<project name>`
+- A web project in the drafts folder that `--template auto` wrongly picks as a donor, if there is one: `<project name>`
+
+## Code and tools
+- This repo: `<folder>`
+- The public tools (capcut-style-editor): `<folder>`
+- Whisper model: `<path to the .bin model>`

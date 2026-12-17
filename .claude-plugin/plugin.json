@@ -1,0 +1,10 @@
+{
+  "name": "capcut-style-editor",
+  "version": "0.1.0",
+  "description": "Edit your raw talking-head clips in your own style: it learns how you edit from your finished videos, checks every cut against the real audio, and hands back a CapCut draft or a finished video. Everything runs on your Mac.",
+  "author": { "name": "Lily Tewolde", "url": "https://github.com/Lily-Tewolde" },
+  "homepage": "https://github.com/Lily-Tewolde/capcut-style-editor",
+  "repository": "https://github.com/Lily-Tewolde/capcut-style-editor",
+  "license": "MIT",
+  "keywords": ["video", "editing", "capcut", "ffmpeg", "captions", "talking-head", "short-form", "remotion"]
+}

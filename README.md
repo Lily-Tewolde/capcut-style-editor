@@ -1,72 +1,152 @@
-# capcut-style-editor
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme/logo-light.svg">
+    <img alt="capcut-style-editor" src="docs/readme/logo-light.svg" width="340">
+  </picture>
+</p>
 
-Raw talking-head footage in, an edit in your own style out, as a normal CapCut project you can open and keep editing.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/Claude%20Code-plugin-6D4AFF" alt="Claude Code plugin"></a>
+  <img src="https://img.shields.io/badge/platform-macOS-555" alt="macOS">
+  <img src="https://img.shields.io/badge/uploads-none-2ea043" alt="Nothing is uploaded">
+  <img src="https://img.shields.io/badge/CapCut%209-or%20FFmpeg-555" alt="CapCut 9 or FFmpeg">
+</p>
 
-I built this because I edit my videos in CapCut by hand, and the edits follow habits I could describe but never wrote down: which pauses go, how long-winded parts get condensed, where captions sit, when a zoom or an image comes in. This tool learns those habits from a creator's own finished CapCut projects, builds new edits from them, and gets closer each time the creator corrects one.
+<p align="center"><b>Your raw talking-head clips, edited in your own style.</b></p>
 
-It holds no style of its own. Everything it learns about a creator lives in that creator's private files, outside this repo.
+<p align="center">It learns how you edit from your own finished videos. Built for Claude Code.</p>
 
-**Status:** setup. Transcription, the safety checks and the style-learning scripts work. Planning and building edits come next.
+<p align="center">
+  <a href="#install"><img src="docs/readme/button-install.svg" height="56" alt="Install in Claude Code"></a>&nbsp;&nbsp;
+  <a href="starter/"><img src="docs/readme/button-starter.svg" height="56" alt="Start your own style"></a>
+</p>
 
-## How an edit gets made
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#skills-and-agents">Skills and agents</a> ·
+  <a href="starter/">Starter kit</a> ·
+  <a href="starter/decisions/lessons-built-in.md">Lessons built in</a>
+</p>
 
-1. **Transcribe on your own machine.** `scripts/transcribe.sh` pulls the audio out with FFmpeg and transcribes it with whisper.cpp, keeping a start and end time for every word. Nothing is uploaded.
-2. **Plan the cuts.** From the transcript and the creator's style guide: dead space goes, long-winded parts get condensed the way the creator would, sections get reordered if that is what they would do.
-3. **Build a CapCut draft.** [capcut-cli](https://github.com/renezander030/capcut-cli) writes a new project with captions, zooms and image placement. Footage and images are copied into the project, so CapCut never has to reach into protected folders like the Desktop.
-4. **The creator fixes it in CapCut** and saves.
-5. **Learn from the fix.** `capcut diff --since-write` shows exactly what the creator changed after the tool's last write. Those changes go into the creator's learnings log and style guide, so the next edit starts closer.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme/hero-light.svg">
+    <img alt="Raw clip, transcribed, cut and checked, hook and review, your edit; your fixes become your style guide" src="docs/readme/hero-light.svg" width="820">
+  </picture>
+</p>
 
-## What it never does
+I edit my videos by hand in CapCut, and my edits follow habits I could describe but had never written down: which pauses go, how a long-winded part gets condensed, where the text sits, when a picture comes in. This learns those habits from a creator's own finished videos and a short interview, edits each new raw clip the way they would, and gets closer every time they correct it.
 
-- Upload footage or audio. It never uses `capcut caption --cloud`, which sends audio to ByteDance.
-- Write into an existing CapCut project. It only creates new drafts.
-- Write while CapCut is open. CapCut's autosave would overwrite the change.
-- Keep a creator's style in this repo. A pre-commit guard refuses footage, audio, images, CapCut project files, transcripts, home-folder paths and personal email addresses, and can also refuse any strings you list in a private denylist.
+It holds no style of its own. Everything it learns about you lives in your own private folder, made from the [starter kit](starter/). What's in here is the process and the tools, with every mistake that cost me a round of fixes built in as a check, a tool or a question.
 
-## Scripts
+## Three ways to use it
 
-| Script | What it is for |
+| | Best for | Start |
+|---|---|---|
+| **Claude Code plugin** | The full setup: four skills and four lane agents, plus the starter kit and tools. | `/plugin marketplace add Lily-Tewolde/capcut-style-editor` |
+| **Skills only** | Claude Code or another agent that reads skills. | `npx skills add Lily-Tewolde/capcut-style-editor` |
+| **By hand** | Reading the playbook, or taking only the tools you need. | Clone this repo and copy [`starter/`](starter/) |
+
+## What it does
+
+| Job | How |
 |---|---|
-| `scripts/transcribe.sh <media> <out-folder> [lang]` | Local transcript with word timings: `<name>.whisper.json` (feeds `capcut caption --words` directly) and `<name>.txt`. Refuses to overwrite, and refuses iCloud placeholder files instead of silently downloading them. |
-| `scripts/store-index-guard.py snapshot\|check` | Protects CapCut's project index. capcut-cli 0.39.1 rounds the long cloud IDs in `root_meta_info.json` whenever it registers a new draft; this puts the exact digits back. |
-| `scripts/guard.sh` | The pre-commit guard described above. |
+| Learn your style from 3 or 4 of your finished videos, then ask you about the rest with test frames to pick from | [`/video-setup`](skills/video-setup) |
+| Edit a new raw clip in your style, from transcript to finished edit | [`/edit-video`](skills/edit-video) |
+| A clean cut: no cut inside a word, no stutter or retake left in, no dead air, with m4a listen-backs of every toss-up | `starter/scripts/cut/cut.py` |
+| Check the first 3 seconds the way a fast scroller with the sound off sees them | [`/hook-check`](skills/hook-check) |
+| Cut stickers, logos, pixel art and photos out of their backgrounds in seconds, each one checked | [`/picture-cutouts`](skills/picture-cutouts) |
+| Big text and pictures placed so every word reads, landing on the frame you say it | the `screens-lane` agent |
+| Animated app screens and openings, built in Remotion with real fonts and smooth motion | the `overlay-lane` agent |
+| Centre yourself without zooming, clean a wall where light washes out text, cut yourself out so text sits behind you | the `background-lane` agent |
+| Review everything on one page on your Mac: videos, stills, listen-backs, choices, spoken notes | `starter/scripts/review/` |
+| Get a CapCut project you keep editing by hand, or a finished video with no CapCut at all | the CapCut route or the FFmpeg route |
 
-## Learning a style
+## Install
 
-Before it edits anything, the tool reads a few of the creator's finished projects next to their raw footage. These scripts only read; they never change a project.
+### Claude Code plugin (recommended)
+
+```bash
+claude plugin marketplace add Lily-Tewolde/capcut-style-editor
+claude plugin install capcut-style-editor@capcut-style-editor
+```
+
+Then, in Claude Code: _Use `/video-setup` to set up my video editing._ It makes your private home base from the starter kit, picks your route, and learns your style before it edits anything. After that, each video starts with _New video: `<raw clip>`._
+
+### Skills only
+
+```bash
+npx skills add Lily-Tewolde/capcut-style-editor
+```
+
+The lane agents come with the plugin, so with skills only, the lanes run as general subagents with the same briefs.
+
+### What you need
+- A Mac. The face, eye and cut-out tools use Apple Vision, and nothing leaves your computer.
+- [Claude Code](https://claude.com/claude-code).
+- `brew install node ffmpeg whisper-cpp uv`, Xcode's command line tools (`xcode-select --install`), and a [Whisper model](https://huggingface.co/ggerganov/whisper.cpp) in `~/.local/share/whisper-cpp/models/` (I use `ggml-large-v3-turbo-q5_0.bin`).
+- For the CapCut route: CapCut 9.x for desktop and `npm install -g capcut-cli`. [capcut-cli](https://github.com/renezander030/capcut-cli) can't write CapCut 10 projects yet. On CapCut 10, or with no CapCut, the FFmpeg route renders the finished video instead.
+- 3 or 4 finished videos of the kind you want made, and the raw clips they were cut from.
+
+## How it works
+
+Every video takes the same route, from your home base's [playbook](starter/decisions/playbook.md):
+
+1. **Transcribe on your Mac**, every word timed. Whisper's times aren't precise enough to cut on and it tidies stutters away, so the cut is checked against the real loudness.
+2. **Cut first.** The cut plan is checked until every piece starts and ends in a real pause, with no stutter or retake left in. You hear the whole cut as one m4a.
+3. **Hook check.** The first 3 seconds as one grid, with five questions about the hook, the proof, the first frame, the pace and readability.
+4. **Gate 1:** you approve the cut, the hook, the overlay ideas and the picture shortlist in one pack.
+5. **Lanes in parallel:** screens (big text, pictures, sounds), one agent per animated overlay, and the background when needed.
+6. **Gate 2:** a full preview with sound, a contact sheet and a short list of choices. You give all your notes at once.
+7. **One write:** a CapCut draft with everything locked except what you move yourself, or the finished video on the FFmpeg route.
+8. **Learn:** what you changed goes into your learnings log and style guide, so the next edit starts closer.
+
+Anything your style guide doesn't cover yet gets two or three options to pick from, never a guess. [Lessons built in](starter/decisions/lessons-built-in.md) lists every mistake this process has already made and what catches it now.
+
+## Skills and agents
+
+| | What it does |
+|---|---|
+| [`video-setup`](skills/video-setup) | Makes your private home base from the starter kit, picks the CapCut or FFmpeg route, and learns your style. |
+| [`edit-video`](skills/edit-video) | Runs the playbook on a new raw clip, starting the lane agents after gate 1. |
+| [`hook-check`](skills/hook-check) | The opening check, on its own. |
+| [`picture-cutouts`](skills/picture-cutouts) | Picture cut-outs with an automatic check and a contact sheet, on their own. |
+| [`screens-lane`](agents/screens-lane.md) | Big text, pictures and their sounds on every screen, previewed over the real footage. |
+| [`overlay-lane`](agents/overlay-lane.md) | One animated overlay in Remotion, from its line in the approved brief. |
+| [`images-lane`](agents/images-lane.md) | Picture shortlist from your sources, then cut-outs once you say go. |
+| [`background-lane`](agents/background-lane.md) | Centring, a clean wall and the cut-out masks, only when a video needs them. |
+
+## Nothing gets uploaded
+
+Transcription, cut-outs, previews and renders all run on your Mac. It never uses CapCut's cloud captions (`capcut caption --cloud` uploads your audio), never renders in the cloud, and only ever writes new CapCut drafts: your existing projects and your content folders are read only. A pre-commit guard keeps footage, images, transcripts, file paths and your personal email out of git.
+
+<details>
+<summary>The tools in this repo, for developers</summary>
+
+### Learning a style
+These only read; they never change a project.
 
 | Script | What it measures |
 |---|---|
 | `learn/style_summary.py <project>` | Length, captions (template, words and seconds per caption, position), titles, images, B-roll, sound effects, zooms, masks. |
 | `learn/cut_report.py <project> <transcript.whisper.json>` | How much of the recording was kept, how much of the removed speech was a retake of a kept line and how much was condensed away, and whether any "um" survived. |
-| `learn/placement.py <project> <raw-clip> <work-folder>` | Where every title, image and caption sits relative to the creator's head, and which side of the creator's cut-out layer it is on. Uses Apple Vision on the Mac (`learn/headpos.swift`) to find the face and outline in the frame where each element appears. |
+| `learn/placement.py <project> <raw-clip> <work-folder>` | Where every title, image and caption sits relative to the creator's head, and which side of the creator's cut-out layer it is on (Apple Vision, `learn/headpos.swift`). |
 
-They read CapCut's `template-2.tmp` timeline and follow compound clips. They expect the raw clip to be named the way an iPhone names it (`IMG_1234.MOV`).
+### Safety and transcription
+| Script | What it is for |
+|---|---|
+| `scripts/transcribe.sh <media> <out-folder> [lang]` | Local transcript with word timings: `<name>.whisper.json` (feeds `capcut caption --words` directly) and `<name>.txt`. Refuses to overwrite, and refuses iCloud placeholder files instead of silently downloading them. |
+| `scripts/store-index-guard.py snapshot\|check` | Protects CapCut's project index. capcut-cli 0.39.1 rounds the long cloud IDs in `root_meta_info.json` whenever it registers a new draft; this puts the exact digits back. |
+| `scripts/guard.sh` | The pre-commit guard. Turn it on with `git config core.hooksPath .githooks`; `git config style-guard.denylist <file>` adds a private list of strings it refuses. |
 
-## Setup (macOS)
+The editing tools (the cut tool, the review page, picture cut-outs, masks, previews, the CapCut write tools) live in [`starter/scripts/`](starter/scripts/), so every creator's home base carries its own copy. Their index is [`starter/scripts/README.md`](starter/scripts/README.md).
 
-```bash
-brew install node ffmpeg whisper-cpp
-npm install -g capcut-cli
-npx skills add renezander030/capcut-cli        # the capcut-edit skill for coding agents
-capcut doctor
-```
-
-Download a Whisper model from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) (I use `ggml-large-v3-turbo-q5_0.bin`, 574 MB) into `~/.local/share/whisper-cpp/models/`, or point `WHISPER_MODEL` at it.
-
-After cloning, turn the guard on:
-
-```bash
-git config core.hooksPath .githooks
-git config style-guard.denylist /path/outside/this/repo/denylist.txt   # optional
-```
-
-Tested with CapCut 9.5.0 on macOS. capcut-cli refuses to write CapCut 10.x projects, so keep CapCut on 9.x for now.
-
-## Style files
-
-`docs/style-guide-template.md` lists what a style guide records: captions, zooms, images, cuts, pacing. A creator keeps the filled-in version, with their presets and learnings log, in a private repo of their own.
+</details>
 
 ## License
 
-MIT
+MIT. Not affiliated with CapCut or ByteDance. Built on [capcut-cli](https://github.com/renezander030/capcut-cli), which reads and writes CapCut's project files.

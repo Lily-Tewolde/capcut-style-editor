@@ -1,0 +1,6 @@
+# Strings from my style that must never be committed to a public repo.
+# Only needed if I contribute to public tools. Point a public clone's guard at this file:
+#   git config style-guard.denylist <full path to this file>
+# One per line, matched case-insensitively anywhere in an added line. # starts a comment.
+# Add every distinctive value from my style guide, presets and templates:
+# font names, hex colours, preset and template names or IDs, lines I reuse, my folder names.
