@@ -49,7 +49,8 @@ while IFS= read -r -d '' file; do
   [ "$file" = "$self" ] && continue
   added=$(git diff --cached -U0 --diff-filter=ACMR -- "$file" | grep '^+' | grep -v '^+++' | cut -c2-)
   [ -z "$added" ] && continue
-  if printf '%s\n' "$added" | grep -Eq '/Users/[^/[:space:]]+|/home/[^/[:space:]]+|[A-Za-z]:\\Users\\'; then
+  # (the folder names are split in quotes so this line doesn't match itself)
+  if printf '%s\n' "$added" | grep -Eq '/''Users/[^/[:space:]]+|/''home/[^/[:space:]]+|[A-Za-z]:\\''Users\\'; then
     problems+=("$file: contains a personal file path (a home folder)")
   fi
   if printf '%s\n' "$added" | grep -Eiq '[A-Za-z0-9._%+-]+@(gmail|googlemail|icloud|me|mac|yahoo|hotmail|outlook|live|proton|protonmail)\.(com|me)'; then

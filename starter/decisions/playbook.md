@@ -2,7 +2,9 @@
 
 The order of work for a new video, from the raw clip to the merged pull request. Each stage says what to do, the tools, what to check before moving on, and which decision log holds the why. The rules for how I edit are in `style-guide.md`, the recipe is in `CLAUDE.md`, and CapCut's quirks are in `capcut-notes.md`; this page is the order. Folder locations live in `paths.local.md`, so commands here use placeholders like `<raw clip>` and `<draft>`. "Public repo" means capcut-style-editor. The scripts are in `scripts/` (index in `scripts/README.md`), and `work/<video>/` holds each video's own files (git-ignored).
 
-Not every video needs every stage. When one doesn't apply (no overlays, already centred, nothing on the wall), skip it and say so.
+Not every video needs every stage. When one doesn't apply (no overlays, already centred, nothing on the wall), skip it and say so. On the FFmpeg route (no CapCut), stages 4, 5, 10 and 11 change: see "The FFmpeg route" at the end.
+
+A few stages name tools in the public repo's `build/` folder (the glance finder, the text placer, the wall map, the preview). If your copy of the public repo has no `build/` folder yet, do those checks by eye: face strips for glances, and test frames from `scripts/vision/preview4.swift` for readable text.
 
 ## Before starting
 - **The flow: cut first, two gates, one CapCut write.**
@@ -16,7 +18,7 @@ Not every video needs every stage. When one doesn't apply (no overlays, already 
 - Everything I need to review goes on my review page: start `python3 scripts/review/serve.py work/<video>` at intake, open http://127.0.0.1:8765, add each test, sheet and question with `scripts/review/add.py` as it's made (with what to look for), and read my notes back with `add.py notes`. Each gate is its own section; fold a finished one away with `add.py done`. In the chat, say only what's new on the page.
 - Every agent's brief has a finish line: what done looks like, the checks it must pass, and what to report. No time boxes, because they make agents skip steps. After the finish line, no new polishing rounds. How to run the lanes: [throughput.md](throughput.md) > Running the lanes.
 - No rule yet? Ask first. Anything `style-guide.md` doesn't cover yet (a new kind of screen, a font, a position, a kind of picture, a sound) gets two or three options as test frames or listen-backs on my review page before it's built. My pick goes into the style guide.
-- Log every error I catch in [error-log.md](error-log.md) as it happens, with the stage it came from.
+- Log every error I catch in [error-log.md](error-log.md) as it happens, with the stage it came from. When the kit itself is at fault (a script bug, a wrong or missing doc), also add a line to `work/kit-issues.md` for the end-of-session report.
 - With several videos, queue intake and transcription for all of them first, then give each video its own lead agent and handoff file.
 - CapCut stays on 9.x. If `capcut version` or `capcut doctor` warns about a version change, stop and tell me first.
 - My content folders and my existing CapCut projects are read only. A file `ls -lO` shows as `dataless` is only in the cloud: ask me before reading it. Nothing of mine gets uploaded.
@@ -214,7 +216,20 @@ Starting motion settings: every move a spring with no overshoot (`spring` dampin
 
 **Do:** the steps are in `CLAUDE.md` > End-of-session cleanup. A file that's only in iCloud can go to the Trash the same way without downloading it: it lands in iCloud Drive's own Trash as a placeholder, so the space it frees is in iCloud, not on this computer. Pick files with a glob rather than a typed name: screen recordings have a narrow no-break space before AM or PM.
 
+Last, if `work/kit-issues.md` has anything new, offer the kit report (`CLAUDE.md` > When the kit itself gets something wrong): grouped by kind, checked against open issues, stripped of anything personal, posted only after my yes.
+
 **Check before moving on:** every clip on the draft's timeline has its file, every mask folder is there, every font is installed.
+
+## The FFmpeg route
+For a creator without CapCut, or on CapCut 10 or newer. Stages 1 to 3 (transcript, audit, cut, hook check, gate 1) and the lanes in 6 to 9 are the same; what goes into a CapCut draft goes into one JSON plan instead (`uv run scripts/preview/full_preview.py --help` shows its shape), and the agent renders the finished video.
+- **Stage 4, voice:** no processed copy is needed for the render. `full_preview.py --final --lufs <my target>` brings my voice to my loudness in two passes and keeps the sound effects under the ceiling. Still make a before/after m4a at gate 1, so I pick the level by ear.
+- **Stage 5, layers:** no draft, so no masks, locks or track order. A cut-out of me only matters if text sits behind me; then build the layers with `uv run scripts/preview/preview_layers.py` and put the text under the `me` layer in the plan.
+- **Stages 6 to 8:** big text, pictures and sounds become plan entries with their times, positions and font files. `full_preview.py` warns about any text wider than the frame or in the platforms' bottom 20% and right 15% (`--strict` makes those failures); fix every warning.
+- **Stage 11, captions:** `uv run scripts/cut/cut.py onsets ... --json onsets.json`, then `uv run scripts/preview/captions_plan.py onsets.json <whole-cut m4a> --into <plan.json>` with my caption rules (words per caption, width, pause breaks, lead, minimum and hold frames, case, font, size, colour, position) adds them to the plan. It lists any caption it couldn't fit. Centred captions need `--max-width 0.7` or less to stay clear of the right 15%, where the platforms put their buttons.
+- **Gate 2:** render the full preview (`full_preview.py <plan> <out> --sheet <png>`) into `work/<video>/`, put it on my review page with a contact sheet, and get all my notes at once.
+- **Stage 10, the final:** `full_preview.py <plan> work/<video>/final.mp4 --final --lufs <target> --parts-dir work/<video>/parts`, check it (length against the cut plan, loudness, a few stills), then copy the MP4 into my exports folder as a new file.
+- **Learning:** my gate 2 notes are the corrections. Each goes into `learnings-log.md` and becomes a rule in `style-guide.md`.
+- **Cleanup:** `python3 scripts/cleanup_report.py --work work/<video>` lists the work folder's biggest items and any copies of the export.
 
 ## Make the next video faster
 After each video, list what was slow and what could be scripted or reused next time. Everything here is a suggestion until I decide it.

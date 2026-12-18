@@ -7,7 +7,7 @@ description: Check the first seconds of a short video before anything visual is 
 
 Most short videos lose their viewers in the first 2 or 3 seconds, so the opening gets checked from the cut plan, before titles, pictures or overlays exist.
 
-1. From the creator's home base: `python3 scripts/cut/cut.py hook "<raw clip>" "<cutplan.md>" "$TMPDIR/hook" --words "<name>.whisper.json"`. It writes `hook_preview.mp4` (the first 15 seconds of the cut, no text), `hook_sheet.png` (the first 3 seconds at 4 frames a second), `hook_sheet_15s.png` (1 a second), `hook_words.txt` (each word's edit time), and prints the cuts in the first 8 seconds and any stretch over 1.5 s without one.
+1. From the creator's home base: `python3 scripts/cut/cut.py hook "<raw clip>" "<cutplan.md>" "work/<video>/hook" --words "<name>.whisper.json"` (inside the work folder, so the review page can show it). It writes `hook_preview.mp4` (the first 15 seconds of the cut, no text), `hook_sheet.png` (the first 3 seconds at 4 frames a second), `hook_sheet_15s.png` (1 a second), `hook_words.txt` (each word's edit time), and prints the cuts in the first 8 seconds and any stretch over 1.5 s without one.
 2. Look at both grids next to the word times.
 3. Answer, under `## Hook check` in the cut plan:
    - **Hook line:** does the first good take of the hook start at 0:00 and finish by 0:03?

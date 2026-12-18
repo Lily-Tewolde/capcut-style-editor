@@ -1,0 +1,59 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    name: Scripts, guard, docs and plugin
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ffmpeg, uv and capcut-cli
+        run: |
+          brew install ffmpeg uv
+          npm install -g capcut-cli
+      - name: Run the tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate the plugin
+        run: npx -y @anthropic-ai/claude-code plugin validate .
+
+  remotion:
+    name: Remotion overlays render
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: starter/remotion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - name: Stand-in icons for the opening (pictures never go in git)
+        run: |
+          mkdir -p public/icons
+          python3 - <<'PY'
+          import struct, zlib
+          def png(path, rgb, size=256):
+              row = b"\x00" + bytes(rgb + (255,)) * size
+              def chunk(kind, data):
+                  return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+              ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+              open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(row * size)) + chunk(b"IEND", b""))
+          for i, c in enumerate([(230, 80, 60), (60, 140, 230), (60, 180, 100), (240, 180, 40), (140, 90, 220)], 1):
+              png(f"public/icons/icon-{i}.png", c)
+          PY
+      - name: Render one still of every composition
+        run: |
+          for id in Example HookOrbitBack HookOrbitFront; do
+            npx remotion still src/index.ts "$id" "out/$id.png" --frame=30
+          done
+          ls -la out

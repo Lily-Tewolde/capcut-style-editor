@@ -33,3 +33,6 @@ work/
 .DS_Store
 node_modules/
 __pycache__/
+
+# plugin eval results (run output, kept on this Mac)
+evals/results/

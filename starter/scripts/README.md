@@ -85,10 +85,11 @@ Python scripts here need NumPy and Pillow: run them with `uv run`.
 | `full_preview.py <plan.json> <out.mp4> [--sheet S]` | The whole edit as one video with its full mix, for gate 2: overlays, stills, pictures, text and captions from one JSON plan (its docstring has the shape), sounds at their planned levels with no limiter, and a report of any peak over the ceiling. |
 | `full_preview.py <plan.json> <out.mp4> --final [--lufs -14]` | The FFmpeg route's finished video from the same plan: built straight from my raw clip and the cut plan, captions burned in, my voice at my loudness target, sounds lowered where they'd clip, H.264 high profile. Never writes over a file. |
 | `mix_check.py <plan.json> [--write new.json]` | Each sound over my voice at its planned level: the highest level that keeps peaks under -1 dBFS (CapCut has no limiter), then the whole mix. `--write` saves the lowered levels. |
+| `captions_plan.py <onsets.json> <edit voice> (--into plan.json \| --out F) ...` | My captions for the full preview and the final render, from `cut.py onsets --json`: words per caption, the widest a caption may be (measured with my font), breaks at pauses, lead, hold before a pause and minimum length in frames, case and punctuation, and my caption style. Every value is mine to give. |
 | `background_sim.py ... --shift X,Y` | Rebuilds a centred draft's background frame by frame (footage, edge strip, wall still, cut-out), to find flicker and seams and try a fix before writing it. |
 
 ## Housekeeping
 | Script | What it does |
 |---|---|
-| `cleanup_report.py <draft> [other folders]` | At the end of a session, lists what could go: draft files nothing on the timeline uses, byte-identical copies of the draft's files, and each folder's biggest items. It never deletes anything. |
+| `cleanup_report.py <draft> [other folders]`, or `--work <folder> [--exports <folder>]` with no draft | At the end of a session, lists what could go: draft files nothing on the timeline uses, byte-identical copies of the draft's files (or of my finished exports, on the FFmpeg route), and each folder's biggest items. It never deletes anything. |
 | `guard.sh` | The pre-commit guard: no footage, audio, images, CapCut project files, transcripts, home-folder paths, personal emails, or a commit email other than a GitHub noreply address. Optionally also anything in a denylist. Turn it on with `git config core.hooksPath .githooks`. |

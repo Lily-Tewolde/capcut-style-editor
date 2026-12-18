@@ -1,0 +1,21 @@
+name: A doc was wrong, unclear or missing
+description: The playbook, a skill or the notes sent you the wrong way or left you guessing. Your Claude Code can fill this in for you.
+title: "Docs: <what was wrong or missing>"
+body:
+  - type: input
+    id: doc
+    attributes:
+      label: Which doc?
+      placeholder: e.g. starter/decisions/playbook.md, stage 3
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it said, and what was actually needed
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: A suggested fix, if you have one

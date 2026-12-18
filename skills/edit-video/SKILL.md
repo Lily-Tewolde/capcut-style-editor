@@ -10,7 +10,7 @@ Everything this skill follows lives in the creator's home base (made by the `vid
 ## Before anything
 1. Go to the home base and read, in order: `CLAUDE.md`, `paths.local.md`, `style-guide.md`, `decisions/playbook.md`, `decisions/lessons-built-in.md`, and `work/<video>/HANDOFF.md` if this video was started before.
 2. If `style-guide.md` still says "Not learned yet", run the `video-setup` skill first.
-3. Start the review page for this video (`python3 scripts/review/serve.py work/<video>`) and tell the creator the address. Everything they review goes there.
+3. Start the review page for this video (`python3 scripts/review/serve.py work/<video>`) and tell the creator the address. Everything they review goes there. If Claude Code's sandbox won't let it open a local port, tell the creator to start it in their own terminal, or to allow it with `sandbox.network.allowLocalBinding: true` in their settings.
 
 ## The work
 Follow `decisions/playbook.md` stage by stage, with its checks, on the route `CLAUDE.md` names (CapCut or FFmpeg). The parts that matter most:
@@ -25,3 +25,4 @@ Follow `decisions/playbook.md` stage by stage, with its checks, on the route `CL
 - CapCut route: when the creator has saved their pass, diff it against the as-built copy and log what they changed. FFmpeg route: their gate 2 notes are the corrections.
 - Learnings, rules, decisions and errors go into the home base's logs, as `CLAUDE.md` says, and the pull request text goes to the creator for their go.
 - Update `work/<video>/HANDOFF.md` at the end of every round, and run the end-of-session cleanup.
+- Whenever the kit itself gets something wrong (a script bug, a wrong or missing doc, CapCut behaving in a way `capcut-notes.md` doesn't cover), log it in `work/kit-issues.md` as it happens. At the end of the session, offer the kit report without being asked: `CLAUDE.md` > When the kit itself gets something wrong. The creator may not know GitHub, so you do the work: group the problems, check for existing issues, strip anything personal, show the exact text, and post only after their yes.

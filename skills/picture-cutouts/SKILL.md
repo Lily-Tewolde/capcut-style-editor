@@ -5,7 +5,7 @@ description: Cut pictures out of their backgrounds quickly and check every cut-o
 
 # Picture cut-outs
 
-Runs on the creator's computer only; nothing is uploaded. Needs uv, and Xcode's command line tools for photos.
+Runs on the creator's computer only; nothing is uploaded. Needs uv, and Xcode's command line tools for photos. The first run downloads NumPy, Pillow and SciPy into uv's cache; if that download is blocked (no network, or a sandbox), ask the creator to run `uv run scripts/pictures/cutout.py --help` once in their own terminal, then carry on.
 
 1. Put the pictures in one folder (the video's work folder, never the creator's content folders). Crop off any caption, watermark or stray text first, and cut a set (a sticker sheet, a grid) down to the one object the words name.
 2. From the creator's home base: `uv run scripts/pictures/cutout.py cut <folder>/* --out <folder>/cut --wall "<raw clip or a still of the background>" --wall-at 20 --sheet <folder>/cut/contact-sheet.png`. It writes a trimmed see-through PNG per picture, `cutout-report.json` (the method and why), and a contact sheet over the real background, mid grey and near white, failures first.

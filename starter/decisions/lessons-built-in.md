@@ -11,6 +11,7 @@ Every mistake that cost a round of fixes in the edits this kit comes from, and w
 | Dead space was left inside a line. | `cut.py check` lists every pause left inside a piece; `--max-pause` splits at the ones longer than my rule. |
 | The fix for a stutter I pointed at changed another part of the line, and the stutter stayed. | The exact spot I name gets fixed and comes back as its own listen-back (playbook stage 3). |
 | An awkward line was kept for its detail. | Take rule 5: drop a line that sounds awkward in every take. Toss-ups get listen-backs. |
+| A word whisper timed a little early fell out of its piece without a warning, so the text and captions skipped it. | `cut.py` matches words to pieces by the stretch of speech they're in, and `check` flags any piece whose "What I say" doesn't match the words it hears. |
 | Glances down were only cut after the first build. | `find_lookdowns.py` runs over the whole recording at intake, before any take is chosen. |
 
 ## Words on screen
@@ -19,6 +20,7 @@ Every mistake that cost a round of fixes in the edits this kit comes from, and w
 | Every word of the hook was stacked at once, too big, running off the edges and lost on a bright wall. | Sizes come from my word-length table, `wallmap.swift` and `place_text.py` keep words readable, and every screen is previewed over the real frame before anything is written. |
 | Words came in 4 to 13 frames after I said them, because they were timed from whisper. | Every word on screen is timed from `cut.py onsets`, measured from the loudness; `retime_text.py` moves words onto them. |
 | A new phrase had nothing of its own on screen; the last word of the screen before just stayed up. | A question in my style guide, and a check in playbook stage 6. |
+| A title came out wider than the frame, and nothing said so. | `full_preview.py` warns about text wider than the frame or in the platforms' bottom and right zones, and won't render text with no font set. |
 | Text styles were guessed: sentence chunks, a shadow I never use. | No rule yet? Ask first: options as test frames on my review page before anything is built. |
 | Captions sat on something bright behind me and disappeared. | Test frames of the captions over the real sections before writing. |
 

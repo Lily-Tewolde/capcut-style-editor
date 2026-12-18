@@ -8,7 +8,7 @@ This private repo holds my editing style and the way an agent edits my videos wi
 
 ## First session: learn my style before editing anything
 If `style-guide.md` still says "Not learned yet", do this before any edit:
-1. Check the setup: `whisper-cli --help`, `ffmpeg -version`, `swiftc --version`, and whether CapCut is installed (`/Applications/CapCut.app`) and which version. Then pick my route with me and write it into "My setup" below:
+1. Check the setup: `whisper-cli --help`, `ffmpeg -version`, `swiftc --version`, where the Whisper model is, and whether CapCut is installed (`/Applications/CapCut.app`) and which version. Then pick my route with me and write it into "My setup" below:
    - **CapCut route:** CapCut 9.x desktop and capcut-cli (`capcut version`, `capcut doctor`). Every edit comes back as a CapCut draft I can keep editing by hand, and my fixes teach the agent my style. capcut-cli can't write CapCut 10 or newer, so on 10+ ask whether I'd rather install 9.x or take the FFmpeg route.
    - **FFmpeg route:** no CapCut, or CapCut 10+. The agent renders the finished video itself (`uv run scripts/preview/full_preview.py --final`), I review it on my review page, and my notes are the fixes. I can't drag things around by hand, so every change goes through a note. See "The FFmpeg route" below.
 2. Ask me for 3 or 4 finished videos that are the kind I want made, and the raw clip each one was cut from: CapCut projects on the CapCut route, exported videos otherwise. Write them into the learning set table in `style-guide.md`.
@@ -16,7 +16,7 @@ If `style-guide.md` still says "Not learned yet", do this before any edit:
 4. Fill in `style-guide.md` from what they show. Every rule says how sure it is.
 5. Interview me on every question in `style-guide.md` the projects didn't answer, one section at a time, and on anything where I'd like to do something new. Quote my answers as "confirmed (my words)". For visual choices (fonts, sizes, positions, picture styles), start my review page (`scripts/review/serve.py`) and show two or three options as test frames over my real footage (`scripts/vision/preview4.swift`), so I pick by eye.
 6. Save my caption and title styles into `caption-presets/` with `capcut make-preset` (read only on my project), and any sound combinations I reuse into `templates/`.
-7. Ask me which layers I want to move myself in CapCut, and write the track names into "My setup" below for `lock_for_review.py --editable`.
+7. Fill in every placeholder in "My setup" below and in `paths.local.md` with me: the public repo's folder, the Whisper model, my drop-off second (from my analytics, for the hook check), and the font file for each text style. The FFmpeg route renders text with those font files, so it can't run without them. On the CapCut route, also ask which layers I want to move myself, for `lock_for_review.py --editable`.
 8. Show me the filled-in style guide and wait for my go before the first real edit.
 
 ## My setup
@@ -24,6 +24,7 @@ If `style-guide.md` still says "Not learned yet", do this before any edit:
 - CapCut `<version, or none>` on macOS `<version>`, downloaded from `<where>`. capcut-cli refuses to write CapCut 10.x drafts, so on the CapCut route CapCut stays on 9.x until it supports 10. If `capcut version`, `capcut doctor` or a write warns about an app version change, stop and tell me before doing anything else.
 - capcut-cli (`capcut`), whisper.cpp with `<model>`, FFmpeg, uv (for the Python scripts that need packages), Xcode command line tools (for the Apple Vision helpers in `scripts/vision/`). Remotion for animated overlays, if I use them.
 - Layers I move myself in CapCut (everything else gets locked): `<track names, e.g. captions,big-*,images*>`.
+- Font files for my text styles (the FFmpeg route renders with these): `<caption font file>`, `<title font file>`.
 
 ## Folder rules
 - My content folders are read only. Never move, rename or delete anything in them. You write new files to my transcripts folder and, on the FFmpeg route, the finished render to my exports folder (always a new file), and nowhere else in my content.
@@ -38,7 +39,7 @@ If `style-guide.md` still says "Not learned yet", do this before any edit:
 The order of work, with the tools and the checks at each stage, is in `decisions/playbook.md`. Start every new video from it. In short:
 1. I drop a raw clip into my raw footage folder.
 2. Transcribe it on this computer, every word timed: `<public repo>/scripts/transcribe.sh "<raw clip>" "<transcripts>"` writes `<name>.whisper.json` and `<name>.txt`. Then audit it (playbook stage 2): whisper's word times aren't precise enough to cut on, and it tidies stutters away.
-3. Plan the cuts from the transcript and `style-guide.md`. Save the plan in my transcripts folder as `<name>.cutplan.md`, one row per piece, in the format `scripts/cut/cut.py` reads. Run `cut.py check` on it until every piece starts and ends in a real pause, with no stutter or retake left in, and make the whole-cut m4a with `cut.py listen`.
+3. Plan the cuts from the transcript and `style-guide.md`. Draft the plan in `work/<video>/` (`cut.py check --write` makes new versions as it fixes), one row per piece, in the format `scripts/cut/cut.py` reads. Once it's approved at gate 1, save it in my transcripts folder as `<name>.cutplan.md`; a later version is a new file (`<name>.cutplan-v2.md`), never written over. Run `cut.py check` on it until every piece starts and ends in a real pause, with no stutter or retake left in, and make the whole-cut m4a with `cut.py listen`.
 4. Check the opening before anything visual gets made (the hook check below).
 5. **Gate 1:** one pack for me: an m4a of the whole cut, listen-backs for real toss-ups only, the hook check, the overlay brief and the picture shortlist with its contact sheet. Wait for my go.
 6. Build in parallel lanes (big text and pictures and sounds; overlays; background), then captions, the mix check and a full preview video. **Gate 2:** the preview, a contact sheet of every screen and a short list of choices, all at once. I give all my notes together and they're fixed in one pass.
@@ -48,7 +49,7 @@ The order of work, with the tools and the checks at each stage, is in `decisions
 
 ### The hook check
 Most short videos lose their viewers in the first 2 or 3 seconds, so the opening gets checked before anything is built. My own drop-off point (from my analytics) is `<second>`.
-1. `python3 scripts/cut/cut.py hook "<raw clip>" "<cutplan.md>" "$TMPDIR/hook" --words "<name>.whisper.json"` renders a rough preview of the first 15 seconds of the cut (no captions or titles), lays the first 3 seconds out as one 4 x 3 grid, the way a fast scroller with the sound off sees them, makes a second grid of all 15 seconds at one frame a second, and lists each word's time in the edit.
+1. `python3 scripts/cut/cut.py hook "<raw clip>" "<cutplan.md>" "work/<video>/hook" --words "<name>.whisper.json"` renders a rough preview of the first 15 seconds of the cut (no captions or titles), lays the first 3 seconds out as one 4 x 3 grid, the way a fast scroller with the sound off sees them, makes a second grid of all 15 seconds at one frame a second, and lists each word's time in the edit.
 2. Line the grids up against the word times. It also prints the cuts in the first 8 seconds and any stretch over 1.5 s without one.
 3. Answer these under `## Hook check` in the cut plan:
    - **Hook line:** does the first good take of the hook start at 0:00 and finish by 0:03?
@@ -62,7 +63,9 @@ Most short videos lose their viewers in the first 2 or 3 seconds, so the opening
 For when I don't use CapCut. Everything up to gate 2 is the same: the transcript, the cut, the hook check, gate 1, the lanes and the full preview. What changes:
 - **No draft.** The full preview's plan becomes the edit. `uv run scripts/preview/full_preview.py <plan.json> <out.mp4> --final` renders it at full quality straight from the raw clip and the cut plan, with captions burned in, my voice at my loudness target and the sounds mixed under it. CapCut's own rules (closing it, locks, track order, masks) don't apply.
 - **Text, pictures and captions are rendered to transparent PNGs** (`scripts/vision/preview4.swift` or the full preview's own layer renderer) in my fonts, which have to be installed on this computer.
-- **Gate 2 is the final review.** I watch the render on my review page and leave notes per moment. Every note gets fixed in the plan, re-rendered, and logged.
+- **Captions come from the measured word onsets:** `uv run scripts/preview/captions_plan.py <onsets.json> <the edit's voice> --into <plan.json> ...` groups the words from `cut.py onsets --json` into captions my way (words per caption, width, breaks at pauses, timing, style) and adds them to the plan. The edit's voice is the whole-cut m4a from `cut.py listen` (or `voice.wav` from `preview_layers.py`).
+- **The render's working files stay in `work/<video>/`** (`--parts-dir`), and only the finished MP4 is copied into my exports folder.
+- **Gate 2 is the final review.** I watch the render on my review page and leave notes per moment. Every note gets fixed in the plan, re-rendered, and logged. The playbook's "FFmpeg route" section has the stage-by-stage version.
 - **Learning loop:** with no CapCut save to compare, my notes are the corrections. Each one goes into `learnings-log.md` ("what was built -> what I asked for") and becomes a rule in `style-guide.md`, so the next video starts closer.
 - The finished video goes into my exports folder (a new file, never over an existing one).
 
@@ -84,12 +87,24 @@ For when I don't use CapCut. Everything up to gate 2 is the same: the transcript
 - Keep `decisions/playbook.md` in step with how we actually work.
 - Update `work/<video>/HANDOFF.md` at the end of every round. A new session reads it, my notes, `style-guide.md` and this file before carrying on.
 
+## When the kit itself gets something wrong
+This home base comes from a public kit, [capcut-style-editor](https://github.com/Lily-Tewolde/capcut-style-editor), and every problem I hit with it can make the next version better for everyone. I don't need to know GitHub for this: you handle it, and I only say yes or no.
+- **Log it as it happens.** Whenever a kit script fails or gives a wrong result, a doc is wrong, unclear or missing, a check misses something, or CapCut does something `capcut-notes.md` doesn't cover, add a line to `work/kit-issues.md` (git-ignored): what happened, the script or doc, the error, and what got us past it.
+- **At the end of every session, offer to report them, without waiting for me to ask,** if that file has anything not yet reported:
+  1. Group them by kind: script bugs, wrong or missing docs, CapCut behaviour, ideas. A kind with several problems gets one issue listing them; a lone problem gets its own.
+  2. Search the kit's open issues first (`gh issue list --repo Lily-Tewolde/capcut-style-editor --state open --search "<key words>"`). When one already covers a problem, add to it as a comment instead of opening a new one.
+  3. Strip everything personal: no file paths, usernames, emails, footage or transcript text, video names, and nothing from my style guide, presets or `public-denylist.txt`. Use placeholders like `<raw clip>` and the kit's own file names.
+  4. Show me the exact title and text of each issue or comment and wait for my yes. It's public, and it goes up under my GitHub account.
+  5. Post it with `gh issue create --repo Lily-Tewolde/capcut-style-editor --title "..." --body-file <file>` (or `gh issue comment`). If `gh` isn't installed or signed in, give me the text and the link to the new-issue page instead, and tell me what to paste where.
+  6. Mark each reported line in `work/kit-issues.md` with its issue link, so nothing is reported twice.
+
 ## End-of-session cleanup
 One edit can leave tens of GB behind (footage copies, test renders, backups), so every session ends with a cleanup report and my yes before anything moves.
 - `python3 scripts/cleanup_report.py <draft> <work/video folder> <session temp folder>` only reports: draft files nothing on the timeline uses, byte-identical copies of the draft's files, and the biggest items.
 - Show me one list in groups, with sizes. Never on it: my content folders, my other CapCut projects, this repo, anything the draft plays, CapCut's own cache.
 - Move only what I approve to the Trash, never delete for good: `/usr/bin/trash -v <full path>`, so Put Back works. I empty the Trash myself. Then check that every clip in the draft still has its file.
 - Tell me how much space emptying the Trash will free, and check `tmutil listlocalsnapshots /`: a Time Machine snapshot keeps moved files on disk until macOS removes it.
+- Then the kit report (above), if anything went wrong with the kit this session.
 
 ## Writing
 - My docs are first person ("I cut", "I keep"). Never refer to me in the third person.
