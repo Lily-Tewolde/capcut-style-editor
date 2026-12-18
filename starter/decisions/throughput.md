@@ -23,7 +23,7 @@ This file maps which jobs can run at once, what blocks each stage, and how progr
 | 10. Write the draft, once | the big review's fixes | other videos' lanes | lead | ask me to quit CapCut | **yes** |
 | 11. Captions (join step) | big text and overlays placed | the mix check, the preview video | lead | frames in the big review | no |
 | Big review, then my CapCut pass | the join step; then the write | building the next video | me | **gate 2:** all notes at once; then my pass | open for my pass |
-| 12. Logging and committing | each round | everything | lead | my go on the pull request | no |
+| 12. Logging and committing | each round | everything | lead | my go on the pull request (or the change summary, without GitHub) | no |
 
 ## Parallel lanes
 - **Within one video:** right after transcription, overlay agents design from the transcript and an images agent pulls picture candidates, while the lead gets the cut right. After gate 1, three lanes run at once: screens (big text, pictures and sounds in one agent, since they share screens), overlays (one agent per item) and background (only when needed). Then the join step makes captions, checks the mix and renders the preview for gate 2. Everything goes into CapCut in one write.

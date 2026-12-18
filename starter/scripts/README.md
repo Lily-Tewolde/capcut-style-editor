@@ -92,4 +92,4 @@ Python scripts here need NumPy and Pillow: run them with `uv run`.
 | Script | What it does |
 |---|---|
 | `cleanup_report.py <draft> [other folders]`, or `--work <folder> [--exports <folder>]` with no draft | At the end of a session, lists what could go: draft files nothing on the timeline uses, byte-identical copies of the draft's files (or of my finished exports, on the FFmpeg route), and each folder's biggest items. It never deletes anything. |
-| `guard.sh` | The pre-commit guard: no footage, audio, images, CapCut project files, transcripts, home-folder paths, personal emails, or a commit email other than a GitHub noreply address. Optionally also anything in a denylist. Turn it on with `git config core.hooksPath .githooks`. |
+| `guard.sh` | The pre-commit guard: no footage, audio, images, CapCut project files, transcripts, home-folder paths, personal emails, or a commit email other than a GitHub noreply address or a `.invalid` placeholder. Optionally also anything in a denylist. Turn it on with `git config core.hooksPath .githooks`. |

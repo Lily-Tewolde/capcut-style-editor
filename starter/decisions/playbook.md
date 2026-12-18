@@ -201,13 +201,13 @@ Starting motion settings: every move a spring with no overshoot (`spring` dampin
 ## 12. Logging and committing
 **Agents:** the lead, after every round.
 
-**Do:** on a new `edit/<video>` branch off an up-to-date `main`:
+**Do:** with GitHub, on a new `edit/<video>` branch off an up-to-date `main`; without it, on `main`:
 - What I changed goes into `learnings-log.md` (entry format at the top of it), and the rules it implies into `style-guide.md`, the presets or the templates.
 - Every decision goes into the matching file in `decisions/` (date, decision, why in my words, or "Not recorded"). Animated-visual decisions go into `animated-visuals/decision-log.md`, and the lasting ones into its `style.md`.
 - First person, a few words of quote at most, no transcript passages, no file paths.
-- Pull request: show me the exact title and description and wait for my go.
+- With GitHub: show me the exact pull request title and description and wait for my go. Without GitHub: show me a plain summary of what changed and commit it on `main` after my yes (no branch needed).
 
-**Check before moving on:** the pre-commit guard passes (never `--no-verify`), and the email check before the push shows only my noreply address.
+**Check before moving on:** the pre-commit guard passes (never `--no-verify`), and with GitHub, the email check before the push shows only my noreply address.
 
 **Why:** [workflow.md](workflow.md).
 

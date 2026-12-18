@@ -25,6 +25,7 @@
 </p>
 
 <p align="center">
+  <a href="#start-here-no-coding-needed">Start here</a> ·
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#skills-and-agents">Skills and agents</a> ·
@@ -43,6 +44,20 @@
 I edit my videos by hand in CapCut, and my edits follow habits I could describe but had never written down: which pauses go, how a long-winded part gets condensed, where the text sits, when a picture comes in. This learns those habits from a creator's own finished videos and a short interview, edits each new raw clip the way they would, and gets closer every time they correct it.
 
 It holds no style of its own. Everything it learns about you lives in your own private folder, made from the [starter kit](starter/). What's in here is the process and the tools, with every mistake that cost me a round of fixes built in as a check, a tool or a question.
+
+## Start here: no coding needed
+
+You don't need to know Terminal, git or GitHub. Claude does the setup with you, asks before it installs anything, and everything stays on your Mac.
+
+1. Get the [Claude app for Mac](https://claude.com/download) and sign in. Claude Code, which runs this, comes with a paid Claude plan.
+2. Open the **Code** tab and pick a folder to work in. Your home folder is fine.
+3. Paste this and press Return:
+
+   ```text
+   Set up video editing for me. Follow the steps in https://github.com/Lily-Tewolde/capcut-style-editor/blob/main/skills/video-setup/SKILL.md
+   ```
+
+Claude checks your Mac and installs what's missing. You do two things yourself: click Install when macOS offers Apple's developer tools, and type your Mac password once, for Homebrew. Then it asks whether you edit in CapCut and learns your style from 3 or 4 of your finished videos and the raw clips they came from, so have those ready.
 
 ## Three ways to use it
 
@@ -87,11 +102,13 @@ npx skills add Lily-Tewolde/capcut-style-editor
 The lane agents come with the plugin, so with skills only, the lanes run as general subagents with the same briefs.
 
 ### What you need
+Setup checks all of this with `scripts/doctor.sh` and installs what's missing with you, so you don't need to do it by hand.
 - A Mac. The face, eye and cut-out tools use Apple Vision, and nothing leaves your computer.
-- [Claude Code](https://claude.com/claude-code).
+- [Claude Code](https://claude.com/claude-code): the Code tab in the Claude app, or the terminal version.
 - `brew install node ffmpeg whisper-cpp uv`, Xcode's command line tools (`xcode-select --install`), and a [Whisper model](https://huggingface.co/ggerganov/whisper.cpp) in `~/.local/share/whisper-cpp/models/` (I use `ggml-large-v3-turbo-q5_0.bin`).
 - For the CapCut route: CapCut 9.x for desktop and `npm install -g capcut-cli`. [capcut-cli](https://github.com/renezander030/capcut-cli) can't write CapCut 10 projects yet. On CapCut 10, or with no CapCut, the FFmpeg route renders the finished video instead.
 - 3 or 4 finished videos of the kind you want made, and the raw clips they were cut from.
+- GitHub is optional. Your home base can stay on your Mac for good.
 
 ## How it works
 
@@ -137,9 +154,10 @@ These only read; they never change a project.
 | `learn/cut_report.py <project> <transcript.whisper.json>` | How much of the recording was kept, how much of the removed speech was a retake of a kept line and how much was condensed away, and whether any "um" survived. |
 | `learn/placement.py <project> <raw-clip> <work-folder>` | Where every title, image and caption sits relative to the creator's head, and which side of the creator's cut-out layer it is on (Apple Vision, `learn/headpos.swift`). |
 
-### Safety and transcription
+### Setup, safety and transcription
 | Script | What it is for |
 |---|---|
+| `scripts/doctor.sh [--route ffmpeg\|capcut]` | Checks the Mac for everything the kit needs and says in plain words what's missing and how to get it. It installs nothing. |
 | `scripts/transcribe.sh <media> <out-folder> [lang]` | Local transcript with word timings: `<name>.whisper.json` (feeds `capcut caption --words` directly) and `<name>.txt`. Refuses to overwrite, and refuses iCloud placeholder files instead of silently downloading them. |
 | `scripts/store-index-guard.py snapshot\|check` | Protects CapCut's project index. capcut-cli 0.39.1 rounds the long cloud IDs in `root_meta_info.json` whenever it registers a new draft; this puts the exact digits back. |
 | `scripts/guard.sh` | The pre-commit guard. Turn it on with `git config core.hooksPath .githooks`; `git config style-guard.denylist <file>` adds a private list of strings it refuses. |
@@ -166,7 +184,7 @@ I'd love to see it. [Share the link to your finished video](https://github.com/L
 
 ## Testing
 
-`python3 -m unittest discover -s tests -v` runs the tests on your Mac: the cut tool on a spoken clip made with `say`, preview frames checked one by one, the CapCut tools on an anonymized test project, picture cut-outs, the review page, the guard, every Swift helper compiling, and every script the docs name. They run on every push too. `evals/` holds the plugin evals: `claude plugin eval . --scaffold --ablation none --no-publish` runs the skills end to end on made-up clips (each run is a real Claude Code session on your account).
+`python3 -m unittest discover -s tests -v` runs the tests on your Mac: the cut tool on a spoken clip made with `say`, preview frames checked one by one, the CapCut tools on an anonymized test project, picture cut-outs, the review page, the guard, the setup check on made-up Macs, every Swift helper compiling, and every script the docs name. They run on every push too. `evals/` holds the plugin evals: `claude plugin eval . --scaffold --ablation none --no-publish` runs the skills end to end on made-up clips (each run is a real Claude Code session on your account).
 
 ## License
 

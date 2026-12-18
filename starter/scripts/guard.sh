@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Stops a commit that would add footage, audio, images, CapCut project files,
 # transcripts, personal file paths or personal email addresses, or that carries
-# an author or committer email other than a GitHub noreply address.
+# an author or committer email other than a GitHub noreply address or a
+# placeholder ending in .invalid (for a home base that never goes on GitHub:
+# .invalid addresses can't belong to anyone).
 #
 # Runs as the pre-commit hook (`git config core.hooksPath .githooks`).
 # Do not bypass it with --no-verify: if it fires, take the file out of the commit.
@@ -21,8 +23,8 @@ for who in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
   email=${ident#*<}
   email=${email%%>*}
   case "$email" in
-    *@users.noreply.github.com) ;;
-    *) problems+=("$who uses <$email>, not a GitHub noreply address") ;;
+    *@users.noreply.github.com|*.invalid) ;;
+    *) problems+=("$who uses <$email>, not a GitHub noreply address or a .invalid placeholder") ;;
   esac
 done
 

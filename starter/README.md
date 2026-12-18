@@ -29,8 +29,8 @@ There's none of my style in here: no fonts, colours, presets, layouts, sounds or
 
 **By hand:**
 
-1. Install what you need: `brew install node ffmpeg whisper-cpp uv`, `xcode-select --install`, and a [Whisper model](https://huggingface.co/ggerganov/whisper.cpp) in `~/.local/share/whisper-cpp/models/` (I use `ggml-large-v3-turbo-q5_0.bin`). For the CapCut route, CapCut 9.x for desktop plus `npm install -g capcut-cli` and `npx skills add renezander030/capcut-cli`. capcut-cli can't write CapCut 10 projects yet; on CapCut 10, or with no CapCut, the FFmpeg route renders the finished video instead.
-2. Copy this folder somewhere of your own and make it a private git repo:
+1. Install what you need (`scripts/doctor.sh` in the public repo checks it all and says what's missing): `brew install node ffmpeg whisper-cpp uv`, `xcode-select --install`, and a [Whisper model](https://huggingface.co/ggerganov/whisper.cpp) in `~/.local/share/whisper-cpp/models/` (I use `ggml-large-v3-turbo-q5_0.bin`). For the CapCut route, CapCut 9.x for desktop plus `npm install -g capcut-cli` and `npx skills add renezander030/capcut-cli`. capcut-cli can't write CapCut 10 projects yet; on CapCut 10, or with no CapCut, the FFmpeg route renders the finished video instead.
+2. Copy this folder somewhere of your own and make it a git repo. It stays on your computer unless you choose to put it on GitHub:
 
    ```bash
    cp -R capcut-style-editor/starter ~/Projects/my-video-style
@@ -39,11 +39,14 @@ There's none of my style in here: no fonts, colours, presets, layouts, sounds or
    git config core.hooksPath .githooks
    ```
 
-3. The guard only accepts commits from a GitHub noreply address, so your personal email never ends up on GitHub. Set yours (it's in GitHub > Settings > Emails):
+3. Set the name and email for this repo's history. If it will never go on GitHub, use a placeholder: an address ending in `.invalid` can't belong to anyone, and the guard accepts it.
 
    ```bash
-   git config user.email "<id>+<username>@users.noreply.github.com"
+   git config user.name "<your first name>"
+   git config user.email "me@my-video-style.invalid"
    ```
+
+   If you'll back it up on GitHub, use your GitHub noreply address instead (GitHub > Settings > Emails), so your personal email never ends up there: `git config user.email "<id>+<username>@users.noreply.github.com"`. Either way, write your choice into "GitHub" under "My setup" in `CLAUDE.md`.
 
 4. Copy `paths.local.md.example` to `paths.local.md` and fill in your folders. It never gets committed.
 5. Open Claude Code in the folder and paste this:
@@ -55,6 +58,6 @@ There's none of my style in here: no fonts, colours, presets, layouts, sounds or
 6. From then on, each video starts with: `New video: <raw clip name>. Start from the playbook.`
 
 ## How it gets better
-After every edit you fix what's off: in CapCut on the CapCut route, or as notes on your review page on the FFmpeg route. The agent writes the differences into the learnings log, turns them into rules in your style guide, and opens a pull request for you to approve. The error log shows which stage the slips come from, so that stage gets fixed first.
+After every edit you fix what's off: in CapCut on the CapCut route, or as notes on your review page on the FFmpeg route. The agent writes the differences into the learnings log, turns them into rules in your style guide, and shows you what changed for your yes (as a pull request, if you use GitHub). The error log shows which stage the slips come from, so that stage gets fixed first.
 
 Nothing gets uploaded along the way. Transcription, cut-outs, previews and renders all run on your Mac, and the agent never uses CapCut's cloud captions.
