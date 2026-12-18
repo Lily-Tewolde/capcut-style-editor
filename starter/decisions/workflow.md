@@ -24,3 +24,4 @@ How I work with the agent on an edit, from the raw clip to the pull request; the
 | Starter | Never commit video, audio, images, CapCut project files, transcripts of my footage or file paths. The pre-commit guard enforces it and is never skipped. | This repo is about my style, and none of that belongs in git. |
 | Starter | Show me the exact pull request title and description and wait for my go. | Nothing goes out under my name without my say. |
 | Starter | Only a GitHub noreply address goes on commits, and every push is checked first. | My personal email stays off GitHub. |
+| Starter | Problems with the kit get logged as they happen, and at the end of each session Claude offers to report them on the kit's GitHub, grouped and stripped of anything personal, posted only after my yes. | The kit gets better for everyone, and I don't have to know GitHub to help. |

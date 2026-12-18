@@ -1,0 +1,35 @@
+name: Something in the kit went wrong
+description: A script failed or gave a wrong result, or CapCut did something the notes don't cover. Your Claude Code can fill this in for you.
+title: "Kit problem: <what went wrong>"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it! Please leave out anything personal: file paths, your footage or transcript, video names, and your own style values.
+  - type: input
+    id: where
+    attributes:
+      label: Which script or step?
+      placeholder: e.g. scripts/cut/cut.py check, or playbook stage 6
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: The error or output
+      render: text
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What got you past it, if anything
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      placeholder: e.g. macOS 15, CapCut 9.5 or the FFmpeg route, Claude Code version

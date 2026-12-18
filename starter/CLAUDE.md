@@ -87,12 +87,24 @@ For when I don't use CapCut. Everything up to gate 2 is the same: the transcript
 - Keep `decisions/playbook.md` in step with how we actually work.
 - Update `work/<video>/HANDOFF.md` at the end of every round. A new session reads it, my notes, `style-guide.md` and this file before carrying on.
 
+## When the kit itself gets something wrong
+This home base comes from a public kit, [capcut-style-editor](https://github.com/Lily-Tewolde/capcut-style-editor), and every problem I hit with it can make the next version better for everyone. I don't need to know GitHub for this: you handle it, and I only say yes or no.
+- **Log it as it happens.** Whenever a kit script fails or gives a wrong result, a doc is wrong, unclear or missing, a check misses something, or CapCut does something `capcut-notes.md` doesn't cover, add a line to `work/kit-issues.md` (git-ignored): what happened, the script or doc, the error, and what got us past it.
+- **At the end of every session, offer to report them, without waiting for me to ask,** if that file has anything not yet reported:
+  1. Group them by kind: script bugs, wrong or missing docs, CapCut behaviour, ideas. A kind with several problems gets one issue listing them; a lone problem gets its own.
+  2. Search the kit's open issues first (`gh issue list --repo Lily-Tewolde/capcut-style-editor --state open --search "<key words>"`). When one already covers a problem, add to it as a comment instead of opening a new one.
+  3. Strip everything personal: no file paths, usernames, emails, footage or transcript text, video names, and nothing from my style guide, presets or `public-denylist.txt`. Use placeholders like `<raw clip>` and the kit's own file names.
+  4. Show me the exact title and text of each issue or comment and wait for my yes. It's public, and it goes up under my GitHub account.
+  5. Post it with `gh issue create --repo Lily-Tewolde/capcut-style-editor --title "..." --body-file <file>` (or `gh issue comment`). If `gh` isn't installed or signed in, give me the text and the link to the new-issue page instead, and tell me what to paste where.
+  6. Mark each reported line in `work/kit-issues.md` with its issue link, so nothing is reported twice.
+
 ## End-of-session cleanup
 One edit can leave tens of GB behind (footage copies, test renders, backups), so every session ends with a cleanup report and my yes before anything moves.
 - `python3 scripts/cleanup_report.py <draft> <work/video folder> <session temp folder>` only reports: draft files nothing on the timeline uses, byte-identical copies of the draft's files, and the biggest items.
 - Show me one list in groups, with sizes. Never on it: my content folders, my other CapCut projects, this repo, anything the draft plays, CapCut's own cache.
 - Move only what I approve to the Trash, never delete for good: `/usr/bin/trash -v <full path>`, so Put Back works. I empty the Trash myself. Then check that every clip in the draft still has its file.
 - Tell me how much space emptying the Trash will free, and check `tmutil listlocalsnapshots /`: a Time Machine snapshot keeps moved files on disk until macOS removes it.
+- Then the kit report (above), if anything went wrong with the kit this session.
 
 ## Writing
 - My docs are first person ("I cut", "I keep"). Never refer to me in the third person.

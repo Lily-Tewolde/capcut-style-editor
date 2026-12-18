@@ -18,7 +18,7 @@ A few stages name tools in the public repo's `build/` folder (the glance finder,
 - Everything I need to review goes on my review page: start `python3 scripts/review/serve.py work/<video>` at intake, open http://127.0.0.1:8765, add each test, sheet and question with `scripts/review/add.py` as it's made (with what to look for), and read my notes back with `add.py notes`. Each gate is its own section; fold a finished one away with `add.py done`. In the chat, say only what's new on the page.
 - Every agent's brief has a finish line: what done looks like, the checks it must pass, and what to report. No time boxes, because they make agents skip steps. After the finish line, no new polishing rounds. How to run the lanes: [throughput.md](throughput.md) > Running the lanes.
 - No rule yet? Ask first. Anything `style-guide.md` doesn't cover yet (a new kind of screen, a font, a position, a kind of picture, a sound) gets two or three options as test frames or listen-backs on my review page before it's built. My pick goes into the style guide.
-- Log every error I catch in [error-log.md](error-log.md) as it happens, with the stage it came from.
+- Log every error I catch in [error-log.md](error-log.md) as it happens, with the stage it came from. When the kit itself is at fault (a script bug, a wrong or missing doc), also add a line to `work/kit-issues.md` for the end-of-session report.
 - With several videos, queue intake and transcription for all of them first, then give each video its own lead agent and handoff file.
 - CapCut stays on 9.x. If `capcut version` or `capcut doctor` warns about a version change, stop and tell me first.
 - My content folders and my existing CapCut projects are read only. A file `ls -lO` shows as `dataless` is only in the cloud: ask me before reading it. Nothing of mine gets uploaded.
@@ -215,6 +215,8 @@ Starting motion settings: every move a spring with no overshoot (`spring` dampin
 **Agents:** the lead, as the last step of every session.
 
 **Do:** the steps are in `CLAUDE.md` > End-of-session cleanup. A file that's only in iCloud can go to the Trash the same way without downloading it: it lands in iCloud Drive's own Trash as a placeholder, so the space it frees is in iCloud, not on this computer. Pick files with a glob rather than a typed name: screen recordings have a narrow no-break space before AM or PM.
+
+Last, if `work/kit-issues.md` has anything new, offer the kit report (`CLAUDE.md` > When the kit itself gets something wrong): grouped by kind, checked against open issues, stripped of anything personal, posted only after my yes.
 
 **Check before moving on:** every clip on the draft's timeline has its file, every mask folder is there, every font is installed.
 
