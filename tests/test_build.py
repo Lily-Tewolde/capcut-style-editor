@@ -91,16 +91,32 @@ class TextPlacer(unittest.TestCase):
             self.assertLess(abs(w["y"] - 0.45) + abs(w["x"]), 0.6, f"moved further than it had to: {w}")
             self.assertTrue((tmp / "prev" / "group-001.png").exists())
 
-    @unittest.expectedFailure
     def test_the_word_clears_the_patch_completely(self):
-        """Known gap: the placer lands this word just under the patch with a clean-looking cost (about 0.8), but
-        the top of its letters still overlaps the patch. Its score misses a partial overlap at a word's edge, so
-        always check the preview. When the placer is improved this test starts passing: then drop the decorator."""
+        """Not just the middle of the word: no letter's edge may stay on the patch either."""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             w = self.place(tmp, self.PATCH, self.SUGGESTED)["words"][0]
             half = 0.11                     # half the height of a size 40 word, in CapCut's y units (measured)
             self.assertTrue(w["y"] + half < 0.354 or w["y"] - half > 0.5625, f"overlaps the patch: {w}")
+
+    def test_words_keep_their_order_and_never_touch(self):
+        """Suggested spots a little too close together still come out readable: in reading order, no letter of
+        one word touching a letter of another, and nothing on the patch."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            words = [{"text": "ONE", "size": 30, "x": -0.2, "y": 0.36}, {"text": "TWO", "size": 30, "x": 0.0, "y": 0.24},
+                     {"text": "THREE", "size": 30, "x": 0.2, "y": 0.12}]   # each about 0.15 tall: 0.12 apart overlaps
+            g = self.place(tmp, (380, 1500, 320, 200), words)
+            self.assertEqual([w["text"] for w in g["words"]], ["ONE", "TWO", "THREE"])
+            self.assertTrue(all(a["y"] > b["y"] for a, b in zip(g["words"], g["words"][1:])), g["words"])
+            pt = load("place_text")
+            placer = pt.Placer({"video": str(tmp / "v.mp4"), "font": font(), "groups": [g]})
+            ink = [placer.ink(w["text"], w["size"], w["x"], w["y"]) for w in g["words"]]
+            for i in range(len(ink)):
+                for j in range(i + 1, len(ink)):
+                    touching = [(p, q) for p in ink[i] for q in ink[j] if pt.overlap(p, q) > 0]
+                    self.assertFalse(touching, f"{g['words'][i]['text']} touches {g['words'][j]['text']}: {g['words']}")
+            self.assertEqual(g["cost"], 0, g)
 
     def test_when_nothing_fits_it_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:
