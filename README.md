@@ -184,7 +184,7 @@ I'd love to see it. [Share the link to your finished video](https://github.com/L
 
 ## Testing
 
-`python3 -m unittest discover -s tests -v` runs the tests on your Mac: the cut tool on a spoken clip made with `say`, preview frames checked one by one, the CapCut tools on an anonymized test project, picture cut-outs, the review page, the guard, every Swift helper compiling, and every script the docs name. They run on every push too. `evals/` holds the plugin evals: `claude plugin eval . --scaffold --ablation none --no-publish` runs the skills end to end on made-up clips (each run is a real Claude Code session on your account).
+`python3 -m unittest discover -s tests -v` runs the tests on your Mac: the cut tool on a spoken clip made with `say`, preview frames checked one by one, the CapCut tools on an anonymized test project, picture cut-outs, the review page, the guard, the setup check on made-up Macs, every Swift helper compiling, and every script the docs name. They run on every push too. `evals/` holds the plugin evals: `claude plugin eval . --scaffold --ablation none --no-publish` runs the skills end to end on made-up clips (each run is a real Claude Code session on your account).
 
 ## License
 

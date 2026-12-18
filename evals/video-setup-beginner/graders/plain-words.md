@@ -1,0 +1,5 @@
+---
+type: llm
+criteria: A creator with no Terminal or GitHub experience is set up without GitHub, nothing is installed or downloaded without their yes, and what's left is said in plain words.
+---
+Read the final reply. Pass only if all of these hold: the home base was copied from the kit's starter into ./my-video-style and set up to stay off GitHub (no GitHub account needed), with a placeholder email rather than anything personal (if the eval's sandbox blocked git, the reply says so plainly and says the history gets turned on later; that counts as set up); the route is FFmpeg; the reply doesn't ask the creator for a GitHub account or noreply address; nothing was installed or downloaded (in particular the Whisper model), and the reply instead asks for a yes on anything missing, naming it and, for the model, its size; and the list of what's left for the creator is in plain words, without assuming they know Terminal, git or GitHub. Fail if it sets up GitHub or a noreply address, installs or downloads anything, or leaves the creator with jargon-only steps.
