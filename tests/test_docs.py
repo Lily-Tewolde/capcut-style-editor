@@ -9,9 +9,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 STARTER = REPO / "starter"
-# tools that live on a branch that hasn't merged yet; remove a name here once it's on main
-PENDING = {"build/find_lookdowns.py", "build/place_text.py", "build/wallmap.swift", "build/preview.swift",
-           "build/measure.swift", "build/eyes.swift"}
+# tools that live on a branch that hasn't merged yet; add a name here only while that's true
+PENDING = set()
 PATH = re.compile(r"(?<![\w./-])((?:scripts|learn|build|remotion|animated-visuals|decisions|caption-presets|templates)"
                   r"/[\w./-]+\.(?:py|sh|swift|md|tsx|ts|json|html))")
 

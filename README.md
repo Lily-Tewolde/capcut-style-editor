@@ -144,6 +144,18 @@ These only read; they never change a project.
 | `scripts/store-index-guard.py snapshot\|check` | Protects CapCut's project index. capcut-cli 0.39.1 rounds the long cloud IDs in `root_meta_info.json` whenever it registers a new draft; this puts the exact digits back. |
 | `scripts/guard.sh` | The pre-commit guard. Turn it on with `git config core.hooksPath .githooks`; `git config style-guard.denylist <file>` adds a private list of strings it refuses. |
 
+### Building an edit
+These help build a draft that needs less fixing. They read the raw clip and never touch a CapCut project.
+
+| Script | What it is for |
+|---|---|
+| `build/find_lookdowns.py <video> <pieces.txt> <out-dir>` | Finds where the creator glances down in a cut, so those moments can go or be swapped for another take of the same line. The head barely tilts on a glance, so it reads how open the eyes are (Apple Vision face landmarks), against that video's own median. Each stretch it flags gets a strip of face crops to check by eye, because a big smile narrows the eyes too. |
+| `build/place_text.py <groups.json> <placed.json> [--preview <dir>]` | Places big on-screen words so every one reads: off bright patches of wall, inside the frame, not on top of each other, and not hidden behind the creator's cut-out layer. Sizes and suggested spots come from the creator's style files; it moves each word only as far as it has to, checking the frames from the moment the words are on screen. `--preview` draws every group over the real frame with the creator cut out on top. Always look at the previews: its score can miss a small overlap at the edge of a word. |
+
+The Swift helpers they call (`eyes`, `measure`, `wallmap`, `preview`) compile on first use into `~/.cache/capcut-style-editor` and need Xcode's command line tools.
+
+Two CapCut facts the placer relies on, measured on a 9:16 project: text at font size S and scale 1 comes out about (its width at 100pt) x S/100 x 0.0058 of the frame wide, and CapCut wraps a line wider than 0.82 of the frame, measured before scale. So a long phrase needs a smaller font size and a bigger scale to stay on one line; `placed.json` gives the largest font size that keeps each phrase on one line.
+
 The editing tools (the cut tool, the review page, picture cut-outs, masks, previews, the CapCut write tools) live in [`starter/scripts/`](starter/scripts/), so every creator's home base carries its own copy. Their index is [`starter/scripts/README.md`](starter/scripts/README.md).
 
 </details>
