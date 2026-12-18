@@ -97,6 +97,16 @@ class Guard(unittest.TestCase):
                 self.assertNotEqual(r.returncode, 0)
                 self.assertIn("not a GitHub noreply address", r.stderr)
 
+    def test_the_starter_accepts_a_placeholder_email_for_a_home_base_off_github(self):
+        d = self.repo(GUARDS["starter"], email="me@my-video-style.invalid")
+        self.stage(d, "notes.md", "fine\n")
+        self.assertEqual(self.guard(d).returncode, 0)
+
+    def test_the_public_repo_still_takes_only_noreply_addresses(self):
+        d = self.repo(GUARDS["public"], email="me@my-video-style.invalid")
+        self.stage(d, "notes.md", "fine\n")
+        self.assertNotEqual(self.guard(d).returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

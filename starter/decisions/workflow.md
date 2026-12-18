@@ -22,6 +22,7 @@ How I work with the agent on an edit, from the raw clip to the pull request; the
 | Starter | `work/<video>/HANDOFF.md` is updated at the end of every round. | Long sessions compact mid-edit, and the next session needs to know where things stand. |
 | Starter | Every session ends with a cleanup report and my yes per group; approved items go to the Trash, never deleted for good. | One edit can leave tens of GB behind. |
 | Starter | Never commit video, audio, images, CapCut project files, transcripts of my footage or file paths. The pre-commit guard enforces it and is never skipped. | This repo is about my style, and none of that belongs in git. |
-| Starter | Show me the exact pull request title and description and wait for my go. | Nothing goes out under my name without my say. |
-| Starter | Only a GitHub noreply address goes on commits, and every push is checked first. | My personal email stays off GitHub. |
+| Starter | With GitHub, show me the exact pull request title and description and wait for my go. Without it, show me what changed and commit after my yes. | Nothing changes in my style, or goes out under my name, without my say. |
+| Starter | Only a GitHub noreply address, or a placeholder ending in `.invalid` when this repo stays off GitHub, goes on commits, and every push is checked first. | My personal email never ends up in the history. |
+| Starter | GitHub is optional. A home base that stays on this computer commits straight to `main` after my yes. | Most creators don't need GitHub, and setting it up was the hardest part for someone new. |
 | Starter | Problems with the kit get logged as they happen, and at the end of each session Claude offers to report them on the kit's GitHub, grouped and stripped of anything personal, posted only after my yes. | The kit gets better for everyone, and I don't have to know GitHub to help. |
