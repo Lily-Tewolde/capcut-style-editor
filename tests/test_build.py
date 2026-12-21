@@ -1,4 +1,5 @@
-"""Tests for the build tools in build/: the glance finder tells a glance from a blink, the text placer moves a word
+"""Tests for the build tools in build/: the glance finder tells a glance from a blink and builds its check strips with
+one decoder, the text placer moves a word
 off a bright patch when there's room and says so when there isn't, and every Swift helper compiles.
 A real face can't be faked, so the eye measurement itself (eyes.swift) is only compiled here, not run on a face.
 Run from the repo root: python3 -m unittest discover -s tests -v
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
 BUILD = REPO / "build"
@@ -55,6 +57,21 @@ class GlanceFinder(unittest.TestCase):
         self.assertEqual((looks[0]["start"], looks[0]["end"], looks[0]["frames"]), (1.0, 1.5, 5))
         self.assertTrue(any(r["kind"].startswith("short") and r["start"] == 3.0 for r in runs))
         self.assertAlmostEqual(median, 0.30)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg")
+    def test_the_check_strip_opens_the_video_once(self):
+        # one decoder however long the run: a decoder per crop ran out of memory on long runs in 4K phone video
+        fl = load("find_lookdowns")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            clip(tmp / "v.mp4", (100, 300, 500, 400))
+            rows = [dict(piece=0, t=k / 10, open=0.3, pupil=0.5, face=[0.3, 0.2, 0.3, 0.2]) for k in range(30)]
+            with mock.patch.object(fl.subprocess, "run", wraps=subprocess.run) as ran:
+                fl.strip(str(tmp / "v.mp4"), rows, dict(piece=0, start=1.0, end=1.5), str(tmp / "check.png"), 10)
+            self.assertEqual(ran.call_args.args[0].count("-i"), 1)
+            size = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0",
+                                   str(tmp / "check.png")], capture_output=True, text=True, check=True).stdout.strip()
+            self.assertEqual(size, "1800,200")  # 0.8 to 1.7 s at 10 fps: nine crops of 200 px
 
     @unittest.skipUnless(shutil.which("swiftc") and shutil.which("ffmpeg"), "needs swiftc and ffmpeg")
     def test_a_clip_with_no_face_stops_cleanly(self):
