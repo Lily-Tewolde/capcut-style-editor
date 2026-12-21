@@ -70,7 +70,11 @@ def find_runs(rows, pieces, ratio, min_frames, fps):
 
 
 def strip(video, rows, run, path, fps):
-    """Face crops from a little before the run to a little after, side by side."""
+    """Face crops from a little before the run to a little after, side by side.
+
+    The video is opened once and only that stretch is decoded. Each crop is the first frame at or after its
+    moment, 1/fps apart. Opening the video once per crop ran a decoder per crop at the same time, which on a
+    long run in a 4K phone video grew to tens of GB of memory."""
     faces = [r["face"] for r in rows if r["piece"] == run["piece"] and r["open"] is not None]
     fx = statistics.median(f[0] for f in faces)
     fy = statistics.median(f[1] for f in faces)
@@ -79,17 +83,11 @@ def strip(video, rows, run, path, fps):
     cx, cy, side = fx + fw / 2, fy + fh / 2, fw * 1.8  # a square about twice the face's width, in frame widths
     crop = (f"crop=iw*{side:.3f}:iw*{side:.3f}:max(0\\,iw*{cx - side / 2:.3f}):max(0\\,ih*{cy:.3f}-iw*{side * 0.45:.3f}),"
             "scale=200:200")
-    times, t = [], run["start"] - 2 / fps
-    while t < run["end"] + 2 / fps:
-        times.append(max(0.0, t))
-        t += 1 / fps
-    ins, graph = [], []
-    for n, tt in enumerate(times):
-        ins += ["-ss", f"{tt:.3f}", "-i", video]
-        graph.append(f"[{n}:v]{crop}[v{n}]")
-    graph.append("".join(f"[v{n}]" for n in range(len(times))) + f"hstack={len(times)}" if len(times) > 1 else "[v0]null")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *ins, "-frames:v", "1", "-filter_complex", ";".join(graph), path],
-                   check=True)
+    t0 = max(0.0, run["start"] - 2 / fps)
+    n = max(1, round((run["end"] + 2 / fps - t0) * fps))
+    pick = f"select='if(gte(t,ld(1)/{fps:g}-0.001),st(1,ld(1)+1),0)'"  # the first frame at or after each moment
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t0:.3f}", "-t", f"{n / fps:.3f}", "-i", video,
+                    "-vf", f"{pick},{crop},tile={n}x1", "-frames:v", "1", path], check=True)
 
 
 def main():
